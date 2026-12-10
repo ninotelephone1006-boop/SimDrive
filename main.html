@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Drift 3D</title>
+<title>SimDrive — Trafic infini</title>
 <meta name="claude:search" content="Jeu de voiture 3D en navigateur sur une grande piste plate. Voiture de sport avec roues qui tournent selon la vitesse, suspensions à ressorts indépendantes et drift. Contrôles ZQSD, compteur de vitesse en km/h. Ressemble à un simulateur de drift arcade.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -13,11 +13,13 @@ canvas{display:block}
 #hud{position:fixed;right:28px;bottom:calc(24px + env(safe-area-inset-bottom,0px));color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:right;text-shadow:0 2px 10px rgba(0,0,0,.55);pointer-events:none;line-height:1}
 #spd{font-size:84px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-2px}
 #unit{font-size:22px;font-weight:600;margin-left:8px;opacity:.9}
-</style>
+#help{position:fixed;top:20px;left:22px;color:white;font:14px/1.7 system-ui;text-shadow:0 2px 6px #000;pointer-events:none} #help strong{font-size:20px} </style>
 </head>
 <body>
+<div id="help"><strong>SIMDRIVE · ROUTE INFINIE</strong><br>40 véhicules · trafic réactif · double sens<br>Z / W : accélérer · S : freiner · Q / A / D : tourner<br>Espace : frein à main · Flèches / souris : caméra</div>
 <div id="hud"><span id="spd">0</span><span id="unit">km/h</span></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="traffic.js"></script>
 <script>
 const R=0.34,W=0.26,TRK=0.92;
 const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -48,10 +50,10 @@ scene.add(sun,sun.target);
 
 // sol plat infini (grille)
 const gc=document.createElement('canvas');gc.width=gc.height=512;const gx=gc.getContext('2d');
-gx.fillStyle='#4b4f57';gx.fillRect(0,0,512,512);
-gx.strokeStyle='#5c616a';gx.lineWidth=2;
+gx.fillStyle='#618452';gx.fillRect(0,0,512,512);
+gx.strokeStyle='#618452';gx.lineWidth=2;
 for(let i=0;i<=512;i+=64){gx.beginPath();gx.moveTo(i,0);gx.lineTo(i,512);gx.moveTo(0,i);gx.lineTo(512,i);gx.stroke();}
-gx.strokeStyle='#858b95';gx.lineWidth=5;gx.strokeRect(0,0,512,512);
+gx.strokeStyle='#618452';gx.lineWidth=5;gx.strokeRect(0,0,512,512);
 const gt=new THREE.CanvasTexture(gc);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(300,300);gt.anisotropy=8;gt.encoding=THREE.sRGBEncoding;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:gt,roughness:.95,metalness:0}));
 ground.receiveShadow=true;scene.add(ground);
@@ -105,7 +107,7 @@ const wheels=WP.map(w=>{const k=makeWheel();k.steer.position.set(w[0],R,w[1]);ca
 
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
-const st={x:0,z:0,th:0,u:0,v:0,r:0,steer:0};
+const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0};
 const wheelOmega=[0,0,0,0]; // rad/s, dans l'ordre AVG, AVD, ARG, ARD
 let axs=0,ays=0,drift=false,wsExtra=0,locked=false,inp={acc:0,brk:0};
 const keys={};
@@ -285,10 +287,11 @@ addEventListener('pointermove',e=>{
  camPitch=Math.max(-1.5,Math.min(6,camPitch+e.movementY*.03));
  camLastInput=performance.now();
 });
+const trafficWorld=createTrafficWorld(THREE,scene,body,st);
 function frame(t){
  requestAnimationFrame(frame);
  const dt=Math.min((t-last)/1000,.05);last=t;
- for(let i=0;i<4;i++)step(dt/4);
+ for(let i=0;i<4;i++){step(dt/4);trafficWorld.update(dt/4);}
  suspension(dt);effects(dt);
  car.position.set(st.x,0,st.z);car.rotation.y=st.th;
  fAng+=((wheelOmega[0]+wheelOmega[1])*.5)*dt;rAng+=((wheelOmega[2]+wheelOmega[3])*.5)*dt;
@@ -296,7 +299,7 @@ function frame(t){
  wheels[0].spin.rotation.z=wheels[1].spin.rotation.z=-fAng;
  wheels[2].spin.rotation.z=wheels[3].spin.rotation.z=-rAng;
  tail.emissiveIntensity=inp.brk?3.5:.8;
- ground.position.set(Math.round(st.x/10)*10,0,Math.round(st.z/10)*10);
+ ground.position.set(Math.round(st.x/10)*10,-.12,Math.round(st.z/10)*10);
  sun.position.set(st.x+30,55,st.z+22);sun.target.position.set(st.x,0,st.z);
  // caméra de poursuite avec retard (on voit le drift)
  camAng+=wrap(st.th-camAng)*Math.min(1,4*dt);
