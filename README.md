@@ -5,10 +5,35 @@ Atelier de conduite et de personnalisation 3D dans le navigateur, sans compilati
 ## Atelier de stickers
 
 - La scène conserve une grande baseplate et une voiture personnalisable ; le trafic et le réseau routier ont été retirés.
-- Choisissez un motif intégré (éclair, étoile, flamme, cœur ou lettrage), ou importez votre propre image PNG transparente (8 Mo maximum, 4096 × 4096 pixels maximum).
+- Choisissez un motif intégré (éclair, étoile, flamme, cœur ou lettrage), une livery générée, ou importez votre propre image PNG transparente (8 Mo maximum, 4096 × 4096 pixels maximum).
 - Cliquez sur **Placer sur la voiture**, puis sur une surface visible de la carrosserie pour projeter le sticker sur cette surface. La taille et la rotation se règlent avant le placement.
-- **Tout effacer** retire tous les stickers ajoutés. Les commandes Z/W, S, Q/A/D restent disponibles pour déplacer la voiture ; les flèches et le glisser souris contrôlent la caméra.
+- Une fois posé, le sticker est parenté au panneau réellement cliqué : il reste collé à la tôle et suit la suspension, le braquage et la rotation des roues quand la voiture roule.
+- **Tout effacer** retire tous les stickers ajoutés.
+
+## Commandes
+
+| Touche | Action |
+| --- | --- |
+| `A` | Ouverture / fermeture de l'atelier (ou bouton dans l'en-tête du panneau) |
+| `Z` / `W` | Accélérer |
+| `S` | Freiner |
+| `Q` / `D` | Tourner à gauche / à droite |
+| `Espace` | Frein à main |
+| Flèches / glisser souris | Orbiter autour de la voiture |
+
+## Textures de la voiture
+
+Les matériaux ne sont plus plats : quatre textures sont générées de façon déterministe par `tools/generate-car-textures.cjs` (PNG 8 bits, zlib uniquement, aucune dépendance) et versionnées dans `assets/` :
+
+- `paint-flake-normal.png` — micro-facettes métallisées de la peinture ;
+- `paint-roughness.png` — irrégularités du vernis (peau d'orange) ;
+- `tire-tread-normal.png` — sculpture de la bande de roulement ;
+- `tire-sidewall.png` — grain de gomme, bourrelet et marquages moulés du flanc.
+
+Pour les régénérer : `npm run textures`.
+
+L'interface de l'atelier a été redessinée (cuir sombre grainé, liseré cousu, cartons de motifs imprimés, curseurs laiton) et se replie avec `A` ou le chevron du panneau.
 
 ## Vérifications
 
-`npm ci && npm test` vérifie la parité des pages, la syntaxe JavaScript et la présence de l'atelier et de la baseplate sans route ni trafic chargé.
+`npm ci && npm test` vérifie la parité des pages, la syntaxe JavaScript, la présence de l'atelier et de la baseplate sans route ni trafic, l'existence des textures générées et leur branchement dans les matériaux, ainsi que l'ouverture du menu et l'accroche des stickers aux panneaux.
