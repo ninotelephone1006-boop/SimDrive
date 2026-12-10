@@ -87,10 +87,14 @@ ground.receiveShadow=true;scene.add(ground);
 const car=new THREE.Group();scene.add(car);
 const chassis=new THREE.Group();chassis.position.y=.5;car.add(chassis);
 const body=new THREE.Group();body.position.y=-.5;chassis.add(body);
-const paint=new THREE.MeshPhysicalMaterial({color:0xd4161c,metalness:.5,roughness:.3,clearcoat:1,clearcoatRoughness:.08});
+// Textures PNG de relief appliquées aux matériaux de la voiture (et non des stickers).
+const texLoader=new THREE.TextureLoader();
+const paintBump=texLoader.load('assets/body-paint-bump.png');paintBump.wrapS=paintBump.wrapT=THREE.RepeatWrapping;paintBump.repeat.set(2,2);
+const tireBump=texLoader.load('assets/tire-tread-bump.png');tireBump.wrapS=tireBump.wrapT=THREE.RepeatWrapping;tireBump.repeat.set(3,1);
+const paint=new THREE.MeshPhysicalMaterial({color:0xd4161c,metalness:.55,roughness:.27,clearcoat:1,clearcoatRoughness:.08,bumpMap:paintBump,bumpScale:.012});
 const dark=new THREE.MeshStandardMaterial({color:0x14161a,roughness:.6,metalness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x0a121a,metalness:.9,roughness:.05});
-const rubber=new THREE.MeshStandardMaterial({color:0x111111,roughness:.9});
+const rubber=new THREE.MeshStandardMaterial({color:0x111111,roughness:.92,bumpMap:tireBump,bumpScale:.045});
 const silver=new THREE.MeshStandardMaterial({color:0xd5d9de,metalness:1,roughness:.22});
 function add(g,m,x,y,z,parent=body,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;parent.add(o);return o;}
 function extrude(pts,depth,bev){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
@@ -157,6 +161,8 @@ function addChoice(def,texture){
  b.addEventListener('click',()=>{document.querySelectorAll('.sticker-choice').forEach(e=>e.classList.remove('active'));b.classList.add('active');selectedSticker=texture;stickerName=def.label;studioHint.textContent='Sticker « '+stickerName+' » sélectionné. Cliquez sur Placer, puis sur la carrosserie.';});stickerList.appendChild(b);return b;
 }
 for(const def of stickerDefs){const canvas=drawSticker(def),texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();const btn=addChoice(def,texture);if(!selectedSticker){selectedSticker=texture;btn.classList.add('active');}}
+// Motif livery PNG généré pour SimDrive, prêt à projeter sur la carrosserie.
+const liveryImage=new Image();liveryImage.onload=()=>{const liveryTexture=new THREE.Texture(liveryImage);liveryTexture.encoding=THREE.sRGBEncoding;liveryTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();liveryTexture.needsUpdate=true;addChoice({label:'Livery cyan & or',kind:'generated',color:'#55e6ff'},liveryTexture);};liveryImage.src='assets/simdrive-livery.png';
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function clipPolygon(poly,axis,bound,keepGreater){const out=[];if(!poly.length)return out;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(keepGreater?a[axis]-bound:bound-a[axis]),db=(keepGreater?b[axis]-bound:bound-b[axis]),ina=da>=-1e-8,inb=db>=-1e-8;if(ina)out.push(a);if(ina!==inb){const t=da/(da-db);out.push(a.clone().lerp(b,t));}}return out;}
 function projectSticker(hit){
