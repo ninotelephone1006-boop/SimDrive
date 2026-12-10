@@ -134,7 +134,7 @@ const wheels=WP.map(w=>{const k=makeWheel();k.steer.position.set(w[0],R,w[1]);ca
 const stickerList=document.getElementById('stickerList'), pngUpload=document.getElementById('pngUpload');
 const stickerSize=document.getElementById('stickerSize'), stickerRotation=document.getElementById('stickerRotation');
 const studioHint=document.getElementById('studioHint'), placeButton=document.getElementById('placeButton');
-const stickerMeshes=[];let selectedSticker=null,stickerName='Éclair',placeMode=false;
+const stickerMeshes=[];let previewSticker=null,renderingPreview=false,selectedSticker=null,stickerName='Éclair',placeMode=false;
 const stickerDefs=[
  {name:'Éclair',kind:'lightning',color:'#d8ff3e',label:'Éclair'},
  {name:'Étoile',kind:'star',color:'#ffcf53',label:'Étoile'},
@@ -160,6 +160,8 @@ for(const def of stickerDefs){const canvas=drawSticker(def),texture=new THREE.Ca
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 function clipPolygon(poly,axis,bound,keepGreater){const out=[];if(!poly.length)return out;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(keepGreater?a[axis]-bound:bound-a[axis]),db=(keepGreater?b[axis]-bound:bound-b[axis]),ina=da>=-1e-8,inb=db>=-1e-8;if(ina)out.push(a);if(ina!==inb){const t=da/(da-db);out.push(a.clone().lerp(b,t));}}return out;}
 function projectSticker(hit){
+ const isPreview=renderingPreview;
+ if(isPreview&&previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}
  const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld).applyQuaternion(car.quaternion.clone().invert()).normalize();
  let up=new THREE.Vector3(0,1,0);if(Math.abs(up.dot(n))>.92)up.set(0,0,1);
  let right=up.clone().cross(n).normalize(),vertical=n.clone().cross(right).normalize();
@@ -177,16 +179,21 @@ function projectSticker(hit){
  });
  if(!positions.length)return false;
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
- const material=new THREE.MeshBasicMaterial({map:selectedSticker,transparent:true,alphaTest:.015,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false});
- const decal=new THREE.Mesh(geometry,material);decal.renderOrder=2;car.add(decal);stickerMeshes.push(decal);updateStickerCount();return true;
+ const material=new THREE.MeshBasicMaterial({map:selectedSticker,transparent:true,opacity:isPreview?.58:1,alphaTest:.015,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false});
+ const decal=new THREE.Mesh(geometry,material);decal.renderOrder=2;car.add(decal);
+ if(isPreview){previewSticker=decal;return true;}
+ stickerMeshes.push(decal);updateStickerCount();return true;
 }
 function updateStickerCount(){const n=stickerMeshes.length;document.getElementById('stickerCount').textContent=n+' sticker'+(n===1?' posé':'s posés');}
-placeButton.addEventListener('click',()=>{placeMode=!placeMode;placeButton.classList.toggle('active',placeMode);placeButton.innerHTML=placeMode?'<span>✦</span> Mode placement actif':'<span>✦</span> Placer sur la voiture';studioHint.textContent=placeMode?'Cliquez sur une partie visible de la voiture pour poser le sticker.':'Activez le placement puis cliquez sur une surface de la voiture.';});
+placeButton.addEventListener('click',()=>{placeMode=!placeMode;if(!placeMode&&previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}placeButton.classList.toggle('active',placeMode);placeButton.innerHTML=placeMode?'<span>✦</span> Mode placement actif':'<span>✦</span> Placer sur la voiture';studioHint.textContent=placeMode?'Cliquez sur une partie visible de la voiture pour poser le sticker.':'Activez le placement puis cliquez sur une surface de la voiture.';});
 document.getElementById('clearStickers').addEventListener('click',()=>{for(const d of stickerMeshes){car.remove(d);d.geometry.dispose();d.material.dispose();}stickerMeshes.length=0;updateStickerCount();studioHint.textContent='Tous les stickers ont été retirés.';});
 stickerSize.addEventListener('input',()=>document.getElementById('sizeValue').value=Number(stickerSize.value).toFixed(2).replace('.',',')+' m');
 stickerRotation.addEventListener('input',()=>document.getElementById('rotationValue').value=stickerRotation.value+'°');
 pngUpload.addEventListener('change',()=>{const file=pngUpload.files&&pngUpload.files[0];if(!file)return;if(file.type!=='image/png'&& !file.name.toLowerCase().endsWith('.png')){studioHint.textContent='Choisissez un fichier PNG.';pngUpload.value='';return;}if(file.size>8*1024*1024){studioHint.textContent='Cette image dépasse la limite de 8 Mo.';pngUpload.value='';return;}const image=new Image();image.onload=()=>{if(image.width>4096||image.height>4096){studioHint.textContent='Dimensions maximales : 4096 × 4096 px.';URL.revokeObjectURL(image.src);return;}const texture=new THREE.Texture(image);texture.encoding=THREE.sRGBEncoding;texture.needsUpdate=true;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();const def={label:file.name.slice(0,24),kind:'uploaded'};const btn=addChoice(def,texture);btn.querySelector('canvas').getContext('2d').drawImage(image,0,0,80,80);btn.click();studioHint.textContent='PNG importé. Vous pouvez le placer et régler sa taille et sa rotation.';URL.revokeObjectURL(image.src);};image.onerror=()=>studioHint.textContent='Impossible de lire ce PNG.';image.src=URL.createObjectURL(file);pngUpload.value='';});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const targets=[];car.traverse(o=>{if(o.isMesh&&!stickerMeshes.includes(o))targets.push(o);});const hit=raycaster.intersectObjects(targets,false)[0];if(hit){if(projectSticker(hit)){studioHint.textContent='Sticker posé ! Choisissez un autre motif ou continuez à personnaliser.';}else studioHint.textContent='Cette surface est trop étroite pour ce sticker. Essayez un autre endroit ou réduisez sa taille.';}else studioHint.textContent='Cliquez directement sur une surface visible de la voiture.';dragging=false;camLastInput=performance.now();},{capture:true});
+function stickerHitAt(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const targets=[];car.traverse(o=>{if(o.isMesh&&!stickerMeshes.includes(o)&&o!==previewSticker)targets.push(o);});return raycaster.intersectObjects(targets,false)[0];}
+renderer.domElement.addEventListener('pointermove',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(hit){renderingPreview=true;projectSticker(hit);renderingPreview=false;}else if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}});
+renderer.domElement.addEventListener('pointerleave',()=>{if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}if(hit){if(projectSticker(hit)){studioHint.textContent='Sticker posé ! Choisissez un autre motif ou continuez à personnaliser.';}else studioHint.textContent='Cette surface est trop étroite pour ce sticker. Essayez un autre endroit ou réduisez sa taille.';}else studioHint.textContent='Cliquez directement sur une surface visible de la voiture.';dragging=false;camLastInput=performance.now();},{capture:true});
 
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
