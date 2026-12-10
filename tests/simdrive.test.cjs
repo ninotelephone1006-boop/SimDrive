@@ -39,3 +39,25 @@ test('sticker clipping keeps car panels inside the decal box',()=>{
  for(const vertex of clipped){assert.ok(Math.abs(vertex.x)<=.35+1e-8);assert.ok(Math.abs(vertex.y)<=.35+1e-8);assert.ok(Math.abs(vertex.z)<=.28+1e-8);}
  assert.deepEqual(clipToStickerBox([new THREE.Vector3(0,0,1),new THREE.Vector3(.1,0,1),new THREE.Vector3(0,.1,1)]),[]);
 });
+test('generated car textures are present and wired into the materials',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ for(const file of ['paint-flake-normal.png','paint-roughness.png','tire-tread-normal.png','tire-sidewall.png'])assert.ok(fs.existsSync('assets/'+file),file+' should exist');
+ assert.ok(fs.existsSync('tools/generate-car-textures.cjs'),'the texture generator should be versioned');
+ assert.match(html,/normalMap:paintFlake/);
+ assert.match(html,/roughnessMap:paintRough/);
+ assert.match(html,/normalMap:tireTread/);
+ assert.match(html,/map:tireWall/);
+ assert.doesNotMatch(html,/body-paint-bump|tire-tread-bump/);
+});
+test('A opens and closes the studio, and decals stay glued to their panel',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.match(html,/id="menuToggle"/);
+ assert.match(html,/id="menuReopen"/);
+ assert.match(html,/function setMenu\(open\)/);
+ assert.match(html,/e\.key==='a'\|\|e\.key==='A'/);
+ assert.match(html,/setMenu\(!menuOpen\)/);
+ // Le sticker est attaché au panneau cliqué : il suit suspension, braquage et rotation.
+ assert.match(html,/\(hit\.object\|\|car\)\.attach\(decal\)/);
+ assert.match(html,/function disposeDecal\(decal\)/);
+ assert.doesNotMatch(html,/keys\.q\|\|keys\.a/);
+});

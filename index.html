@@ -4,45 +4,311 @@
 <meta charset="utf-8">
 <title>SimDrive — Atelier de personnalisation</title>
 <meta name="description" content="Atelier 3D pour personnaliser une voiture avec des stickers et des images PNG importées.">
+<meta name="theme-color" content="#12100d">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
+:root{
+  --ink:#f3ecdf;--muted:#a99b87;--faint:#7d7161;
+  --line:rgba(233,214,184,.14);--line-strong:rgba(233,214,184,.26);
+  --brass:#d8a55e;--brass-hi:#f2d3a1;--brass-lo:#8a5d2c;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.86' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+}
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;background:#101318;overflow:hidden}
+html,body{height:100%;margin:0;background:#0d0c0b;overflow:hidden}
 canvas{display:block}
-#studio{position:fixed;z-index:3;left:24px;top:24px;bottom:24px;width:min(370px,calc(100vw - 48px));padding:25px 25px 18px;border:1px solid rgba(255,255,255,.1);border-radius:22px;background:rgba(17,20,26,.93);backdrop-filter:blur(22px);color:#f5f6f7;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 24px 80px rgba(0,0,0,.3);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#464a52 transparent}
-.brand{display:flex;align-items:center;gap:11px}.brand-mark{display:grid;place-items:center;width:35px;height:35px;border-radius:11px;background:#b8f34a;color:#13170d;font-size:21px;font-weight:900;font-style:italic}.brand b{display:block;letter-spacing:.14em;font-size:12px}.brand small{display:block;color:#8a9099;font-size:9px;letter-spacing:.12em;margin-top:3px}
-h1{font-size:29px;line-height:1.1;letter-spacing:-.045em;margin:29px 0 9px}h1 em{font-style:normal;color:#b8f34a}.intro{color:#9da3ac;font-size:12px;line-height:1.55;margin:0 0 22px;max-width:290px}
-.panel-section{padding:17px 0;border-top:1px solid rgba(255,255,255,.09)}.section-title{display:flex;align-items:center;gap:10px;margin-bottom:13px}.section-title span{color:#b8f34a;font-size:10px;font-weight:800;letter-spacing:.12em}.section-title b{font-size:12px;font-weight:650}
-.sticker-list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sticker-choice{height:54px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#23272e;display:grid;place-items:center;cursor:pointer;transition:.15s;padding:7px}.sticker-choice:hover{border-color:#747b83;transform:translateY(-1px)}.sticker-choice.active{border:1px solid #b8f34a;box-shadow:0 0 0 2px rgba(184,243,74,.13);background:#292e2e}.sticker-choice canvas{width:35px;height:35px;object-fit:contain;pointer-events:none}
-.upload{margin-top:12px;padding:12px;border:1px dashed #4c525b;border-radius:12px;display:flex;align-items:center;gap:11px;cursor:pointer;transition:.15s}.upload:hover{border-color:#b8f34a;background:rgba(184,243,74,.04)}.upload-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#30353d;color:#b8f34a;font-size:21px}.upload b,.upload small{display:block}.upload b{font-size:11px}.upload small{margin-top:4px;color:#858c96;font-size:9px}.upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-.settings{padding-bottom:12px}.range-label{display:flex;justify-content:space-between;color:#aab0b8;font-size:11px;margin:12px 1px 7px}.range-label output{color:#f5f6f7;font-variant-numeric:tabular-nums}input[type=range]{width:100%;height:4px;margin:0 0 7px;accent-color:#b8f34a;cursor:pointer}
-.place-button{width:100%;border:0;border-radius:12px;padding:13px 15px;background:#b8f34a;color:#14190e;font-size:12px;font-weight:800;cursor:pointer;transition:.15s}.place-button span{font-size:16px;margin-right:6px}.place-button:hover{background:#c8ff62;transform:translateY(-1px)}.place-button.active{background:#f0a454;color:#241608}.panel-footer{display:flex;justify-content:space-between;align-items:center;color:#858c96;font-size:10px;padding-top:13px}.panel-footer button{padding:4px 0;border:0;background:none;color:#aab0b8;font:inherit;text-decoration:underline;cursor:pointer}.panel-footer button:hover{color:white}.hint{font-size:10px;line-height:1.4;color:#777f89;margin:10px 0 0;min-height:14px}
-#help{position:fixed;right:26px;top:24px;color:white;font:11px/1.7 system-ui;text-align:right;text-shadow:0 2px 8px #000;pointer-events:none;opacity:.78}#help strong{letter-spacing:.12em;font-size:10px}#hud{position:fixed;right:27px;bottom:24px;color:white;font-family:system-ui;text-align:right;text-shadow:0 2px 10px #000;pointer-events:none;line-height:1}#spd{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-2px}#unit{font-size:14px;font-weight:600;margin-left:7px;opacity:.9}
-@media(max-width:600px){#studio{left:12px;top:12px;bottom:12px;width:min(330px,calc(100vw - 24px));padding:19px;border-radius:18px}h1{font-size:25px;margin-top:21px}.intro{margin-bottom:13px}.panel-section{padding:13px 0}#help{top:12px;right:12px;font-size:9px}#hud{right:15px;bottom:15px}#spd{font-size:38px}}
+
+/* ---------------- Panneau atelier : cuir sombre, laiton, papier ------------ */
+#studio{
+  position:fixed;z-index:3;left:22px;top:22px;bottom:22px;width:min(378px,calc(100vw - 44px));
+  display:flex;flex-direction:column;overflow:hidden;border-radius:18px;
+  border:1px solid rgba(233,206,164,.18);color:var(--ink);
+  background:
+    radial-gradient(95% 42% at 10% -6%,rgba(255,224,170,.10),transparent 62%),
+    radial-gradient(120% 72% at 112% 110%,rgba(0,0,0,.62),transparent 58%),
+    repeating-linear-gradient(90deg,rgba(255,255,255,.017) 0 1px,transparent 1px 3px),
+    linear-gradient(164deg,#231e18 0%,#18140f 47%,#100d0a 100%);
+  box-shadow:0 34px 80px rgba(0,0,0,.6),0 1px 0 rgba(255,240,214,.06) inset;
+  font-family:var(--sans);
+  transition:transform .52s cubic-bezier(.22,.9,.24,1),opacity .3s ease,visibility 0s linear 0s;
+}
+#studio::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background-image:var(--grain);opacity:.26;mix-blend-mode:overlay;
+}
+#studio::after{
+  content:"";position:absolute;inset:6px;border-radius:12px;pointer-events:none;z-index:0;
+  border:1px dashed rgba(236,205,158,.13);
+}
+#studio.is-closed{
+  transform:translate3d(calc(-100% - 34px),0,0);opacity:0;visibility:hidden;
+  transition:transform .44s cubic-bezier(.5,0,.75,.4),opacity .24s ease,visibility 0s linear .44s;
+}
+
+.studio-head{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:15px 16px 13px 18px;border-bottom:1px solid var(--line);flex:none;
+}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand-mark{
+  display:grid;place-items:center;width:35px;height:35px;flex:none;border-radius:8px;
+  font:italic 700 21px/1 var(--serif);color:#241a0b;
+  background:linear-gradient(148deg,#f6dfb0 0%,#d8a55e 52%,#96642f 100%);
+  box-shadow:0 1px 0 rgba(255,244,219,.75) inset,0 -1px 0 rgba(74,46,16,.7) inset,0 2px 6px rgba(0,0,0,.5);
+  text-shadow:0 1px 0 rgba(255,255,255,.3);
+}
+.brand-copy{min-width:0}
+.brand-copy b{display:block;font:700 11px/1 var(--sans);letter-spacing:.24em}
+.brand-copy small{display:block;margin-top:4px;color:var(--faint);font:500 8.5px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu-toggle{
+  display:flex;align-items:center;gap:7px;flex:none;height:32px;padding:0 8px 0 9px;
+  border:1px solid var(--line);border-radius:8px;background:linear-gradient(#272119,#191510);
+  color:var(--muted);cursor:pointer;transition:.18s;
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset;
+}
+.menu-toggle:hover{color:var(--ink);border-color:var(--line-strong);background:linear-gradient(#2d261d,#1c1711)}
+.menu-toggle:focus-visible{outline:1px solid var(--brass);outline-offset:2px}
+.keycap{
+  display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:4px;
+  font:600 9px/1 var(--mono);color:var(--brass-hi);
+  background:#0f0d0a;border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 1px 1px rgba(0,0,0,.6);
+}
+.icon{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.studio-body{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;padding:20px 20px 18px;scrollbar-width:thin;scrollbar-color:#4a4033 transparent}
+.studio-body::-webkit-scrollbar{width:8px}
+.studio-body::-webkit-scrollbar-thumb{background:#40372b;border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+.eyebrow{display:flex;align-items:center;gap:9px;margin:0 0 10px;font:600 9px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+.eyebrow::before{content:"";width:20px;height:1px;background:linear-gradient(90deg,transparent,var(--brass))}
+h1{font:600 29px/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 8px}
+h1 em{font-style:italic;color:var(--brass-hi)}
+.intro{color:var(--muted);font:400 11.5px/1.55 var(--sans);margin:0 0 2px;max-width:300px}
+.panel-section{padding:14px 0;border-top:1px solid var(--line)}
+.section-title{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.num{
+  display:inline-grid;place-items:center;min-width:23px;height:19px;padding:0 5px;border-radius:99px;
+  font:600 9px/1 var(--mono);letter-spacing:.06em;color:var(--brass);
+  border:1px solid rgba(216,165,94,.34);background:rgba(216,165,94,.07);
+}
+.section-title b{font:600 12.5px/1 var(--sans);letter-spacing:.005em}
+
+/* étiquettes de motif : petits cartons imprimés */
+.sticker-list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sticker-choice{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  height:76px;padding:7px 6px 6px;border-radius:9px;overflow:hidden;cursor:pointer;
+  border:1px solid rgba(74,55,33,.5);
+  background:radial-gradient(125% 105% at 18% 0%,#f8f1e3 0%,#e9dcc4 55%,#d7c5a5 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.78) inset,0 -1px 0 rgba(96,70,40,.24) inset,0 4px 10px rgba(0,0,0,.34);
+  transition:transform .16s ease,border-color .16s,box-shadow .16s;font:inherit;
+}
+.sticker-choice::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.42;background-image:var(--grain);mix-blend-mode:multiply}
+.sticker-choice:hover{transform:translateY(-2px);border-color:rgba(216,165,94,.85);box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 9px 18px rgba(0,0,0,.42)}
+.sticker-choice:focus-visible{outline:1px solid var(--brass);outline-offset:2px}
+.sticker-choice.active{border-color:var(--brass);box-shadow:0 0 0 2px rgba(216,165,94,.32),0 1px 0 rgba(255,255,255,.85) inset,0 9px 18px rgba(0,0,0,.45)}
+.sticker-choice.active::before{
+  content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;z-index:2;
+  background:radial-gradient(circle at 34% 30%,#ffe6b8,#c99148 70%);
+  box-shadow:0 0 0 2px rgba(216,165,94,.26),0 1px 2px rgba(0,0,0,.55);
+}
+.sticker-choice canvas{position:relative;z-index:1;width:42px;height:42px;mix-blend-mode:multiply;filter:saturate(.94) contrast(1.06)}
+.swatch-label{
+  position:relative;z-index:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:600 8.5px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;color:#57462e;
+}
+.upload{
+  display:flex;align-items:center;gap:11px;margin-top:9px;padding:10px 11px;border-radius:9px;cursor:pointer;
+  border:1px dashed rgba(233,214,184,.24);background:linear-gradient(rgba(255,255,255,.025),rgba(0,0,0,.16));
+  transition:.18s;
+}
+.upload:hover{border-color:rgba(216,165,94,.7);background:rgba(216,165,94,.06)}
+.upload-icon{
+  display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:8px;
+  background:linear-gradient(#2a231b,#191510);border:1px solid rgba(255,255,255,.09);color:var(--brass-hi);
+}
+.upload-copy{min-width:0}
+.upload-copy b{display:block;font:600 11px/1.2 var(--sans)}
+.upload-copy small{display:block;margin-top:3px;color:var(--faint);font:400 9px/1.2 var(--sans)}
+.upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* réglages : rainure métallique + bouton laiton */
+.slider-block{margin-top:13px}
+.slider-block:first-of-type{margin-top:0}
+.range-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;font:500 11px/1 var(--sans);color:var(--muted)}
+.range-label output{
+  min-width:60px;padding:4px 7px;border-radius:5px;text-align:right;
+  font:600 10.5px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;
+  background:#0d0b09;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 3px rgba(0,0,0,.75);
+}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;display:block;width:100%;height:22px;margin:0;background:transparent;cursor:pointer;
+}
+input[type=range]::-webkit-slider-runnable-track{
+  height:6px;border-radius:99px;border:1px solid rgba(0,0,0,.75);
+  background:linear-gradient(#0b0a08,#241f18);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.06);
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;
+  border:1px solid #3b2a16;
+  background:radial-gradient(circle at 34% 28%,#ffecc8 0%,#dcab64 52%,#93622f 100%);
+  box-shadow:0 1px 3px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.55) inset;
+}
+input[type=range]::-moz-range-track{
+  height:6px;border-radius:99px;background:linear-gradient(#0b0a08,#241f18);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.9);border:1px solid rgba(0,0,0,.7);
+}
+input[type=range]::-moz-range-thumb{
+  width:15px;height:15px;border-radius:50%;border:1px solid #3b2a16;
+  background:radial-gradient(circle at 34% 28%,#ffecc8,#dcab64 55%,#93622f);
+  box-shadow:0 1px 3px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.5) inset;
+}
+input[type=range]:focus-visible{outline:1px solid var(--brass);outline-offset:5px;border-radius:6px}
+
+.place-button{
+  display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:13px;padding:12px 14px;
+  border-radius:10px;border:1px solid #efe3ca;cursor:pointer;color:#251a0c;
+  background:
+    repeating-linear-gradient(0deg,rgba(120,90,50,.045) 0 1px,transparent 1px 3px),
+    linear-gradient(#f8f1e2,#e6d9c0);
+  font:600 12px/1 var(--sans);letter-spacing:.015em;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 -1px 0 rgba(120,88,48,.22) inset,0 6px 16px rgba(0,0,0,.4);
+  transition:transform .15s,box-shadow .15s,background .15s;
+}
+.place-button .icon{stroke-width:1.7}
+.place-button:hover{transform:translateY(-1px);box-shadow:0 1px 0 #fff inset,0 10px 20px rgba(0,0,0,.45)}
+.place-button:active{transform:translateY(0);box-shadow:inset 0 2px 5px rgba(0,0,0,.22)}
+.place-button:focus-visible{outline:1px solid var(--brass-hi);outline-offset:3px}
+.place-button.active{
+  color:#2a1a06;border-color:#f8e2b6;
+  background:
+    repeating-linear-gradient(0deg,rgba(120,80,30,.05) 0 1px,transparent 1px 3px),
+    linear-gradient(#f8dca9,#dfab5d);
+  box-shadow:0 0 0 3px rgba(216,165,94,.16),0 1px 0 rgba(255,255,255,.7) inset,0 8px 18px rgba(0,0,0,.4);
+}
+.panel-footer{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding:12px 20px 14px;border-top:1px solid var(--line);background:linear-gradient(rgba(0,0,0,.06),rgba(0,0,0,.24))}
+#stickerCount{font:600 9.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.panel-footer button{
+  padding:2px 0;border:0;background:none;color:var(--muted);cursor:pointer;
+  font:500 10.5px/1 var(--sans);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;
+}
+.panel-footer button:hover{color:var(--brass-hi)}
+.hint{margin:9px 0 0;min-height:15px;font:italic 400 10.5px/1.45 var(--serif);color:#8d8170}
+
+/* ---------------- Bouton de réouverture + aides ---------------------------- */
+.menu-reopen{
+  position:fixed;z-index:3;left:22px;top:22px;display:flex;align-items:center;gap:9px;padding:9px 14px 9px 10px;
+  border-radius:10px;border:1px solid rgba(233,206,164,.2);cursor:pointer;color:var(--ink);
+  background:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),
+    linear-gradient(#272119,#16120e);
+  font:600 10.5px/1 var(--sans);letter-spacing:.9px;text-transform:uppercase;
+  box-shadow:0 16px 34px rgba(0,0,0,.5),0 1px 0 rgba(255,255,255,.07) inset;
+  animation:menu-in .32s cubic-bezier(.2,.9,.3,1) both;
+}
+.menu-reopen[hidden]{display:none}
+.menu-reopen:hover{border-color:rgba(216,165,94,.6);color:var(--brass-hi)}
+.menu-reopen:focus-visible{outline:1px solid var(--brass);outline-offset:3px}
+@keyframes menu-in{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+
+#help{
+  position:fixed;right:24px;top:22px;pointer-events:none;text-align:right;
+  color:#f8f2e6;font:400 10.5px/1.5 var(--sans);text-shadow:0 1px 7px rgba(0,0,0,.7);opacity:.94;
+}
+#help strong{display:block;margin-bottom:8px;font:700 9px/1 var(--mono);letter-spacing:.2em;color:#ffe3b4}
+#help .row{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:4px}
+#help .k{
+  display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:4px;
+  font:600 9px/1 var(--mono);color:#fff6e6;
+  background:rgba(18,15,11,.52);border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 1px 0 rgba(255,255,255,.14) inset;text-shadow:none;
+}
+#hud{position:fixed;right:24px;bottom:22px;color:#fff;text-align:right;text-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;line-height:1}
+#spd{font:600 58px/1 var(--serif);font-variant-numeric:tabular-nums;letter-spacing:-.035em}
+#unit{font:600 12px/1 var(--sans);margin-left:7px;opacity:.85;letter-spacing:.12em;text-transform:uppercase}
+
+@media(max-width:640px){
+  #studio{left:10px;top:10px;bottom:10px;width:min(340px,calc(100vw - 20px));border-radius:15px}
+  .studio-head{padding:14px 14px 12px 16px}
+  .studio-body{padding:16px 16px 14px}
+  h1{font-size:26px}
+  .intro{font-size:11px}
+  .panel-section{padding:14px 0}
+  .sticker-choice{height:74px}
+  .panel-footer{padding:11px 16px 13px}
+  #help{display:none}
+  #hud{right:14px;bottom:14px}
+  #spd{font-size:38px}
+  .menu-reopen{left:10px;top:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #studio,.menu-reopen,.sticker-choice,.place-button,.upload,.menu-toggle{transition:none;animation:none}
+}
 </style>
 </head>
 <body>
 <aside id="studio" aria-label="Personnalisation de la voiture">
-  <header class="brand"><span class="brand-mark">S</span><div><b>SIMDRIVE</b><small>ATELIER DE PERSONNALISATION</small></div></header>
-  <h1>Votre voiture,<br><em>votre signature.</em></h1>
-  <p class="intro">Choisissez un sticker, puis cliquez sur la carrosserie pour le poser où vous voulez.</p>
-  <section class="panel-section">
-    <div class="section-title"><span>01</span><b>Choisir un sticker</b></div>
-    <div class="sticker-list" id="stickerList" role="group" aria-label="Stickers disponibles"></div>
-    <label class="upload" for="pngUpload"><span class="upload-icon">＋</span><span><b>Importer une image PNG</b><small>Fichier transparent recommandé · max. 8 Mo</small></span><input id="pngUpload" type="file" accept="image/png,.png"></label>
-  </section>
-  <section class="panel-section settings">
-    <div class="section-title"><span>02</span><b>Réglages du sticker</b></div>
-    <label class="range-label" for="stickerSize"><span>Taille</span><output id="sizeValue">0,70 m</output></label>
-    <input id="stickerSize" type="range" min="0.18" max="1.55" step="0.01" value="0.7">
-    <label class="range-label" for="stickerRotation"><span>Rotation</span><output id="rotationValue">0°</output></label>
-    <input id="stickerRotation" type="range" min="-180" max="180" step="1" value="0">
-  </section>
-  <button id="placeButton" class="place-button" type="button"><span>✦</span> Placer sur la voiture</button>
-  <div class="panel-footer"><span id="stickerCount">0 sticker posé</span><button id="clearStickers" type="button">Tout effacer</button></div>
-  <p id="studioHint" class="hint">Activez le placement puis cliquez sur une surface de la voiture.</p>
+  <header class="studio-head">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-copy"><b>SIMDRIVE</b><small>Atelier de personnalisation</small></span>
+    </div>
+    <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="true" aria-controls="studioBody" aria-label="Fermer le menu (touche A)" title="Fermer le menu — A">
+      <span class="keycap" aria-hidden="true">A</span>
+      <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+    </button>
+  </header>
+  <div class="studio-body" id="studioBody">
+    <p class="eyebrow">Carrosserie · pièce 01</p>
+    <h1>Votre voiture,<br><em>votre signature.</em></h1>
+    <p class="intro">Choisissez un motif, posez-le sur la tôle, ajustez l'échelle. Une fois collé, il suit la carrosserie — suspension et drift compris.</p>
+
+    <section class="panel-section">
+      <div class="section-title"><span class="num">01</span><b>Choisir un motif</b></div>
+      <div class="sticker-list" id="stickerList" role="group" aria-label="Stickers disponibles"></div>
+      <label class="upload" for="pngUpload">
+        <span class="upload-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 20 20"><path d="M10 13.5V4M6.5 7.5 10 4l3.5 3.5M4 13.5v2.5h12v-2.5"/></svg></span>
+        <span class="upload-copy"><b>Importer un PNG</b><small>Fond transparent · 8 Mo · 4096 px max.</small></span>
+        <input id="pngUpload" type="file" accept="image/png,.png">
+      </label>
+    </section>
+
+    <section class="panel-section">
+      <div class="section-title"><span class="num">02</span><b>Régler le motif</b></div>
+      <div class="slider-block">
+        <label class="range-label" for="stickerSize"><span>Taille</span><output id="sizeValue">0,70 m</output></label>
+        <input id="stickerSize" type="range" min="0.18" max="1.55" step="0.01" value="0.7">
+      </div>
+      <div class="slider-block">
+        <label class="range-label" for="stickerRotation"><span>Rotation</span><output id="rotationValue">0°</output></label>
+        <input id="stickerRotation" type="range" min="-180" max="180" step="1" value="0">
+      </div>
+    </section>
+
+    <button id="placeButton" class="place-button" type="button">
+      <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="5.2"/><path d="M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3"/></svg>
+      <span id="placeLabel">Placer sur la voiture</span>
+    </button>
+    <p id="studioHint" class="hint">Activez le placement, puis cliquez sur la carrosserie.</p>
+  </div>
+  <div class="panel-footer">
+    <span id="stickerCount">0 sticker posé</span>
+    <button id="clearStickers" type="button">Tout effacer</button>
+  </div>
 </aside>
-<div id="help"><strong>APERÇU 3D</strong><br>Glissez pour tourner autour de la voiture<br>Z / W : accélérer · S : freiner · Q / A / D : tourner</div>
+<button id="menuReopen" class="menu-reopen" type="button" aria-expanded="false" aria-controls="studio" hidden>
+  <span class="keycap" aria-hidden="true">A</span><span>Atelier</span>
+</button>
+<div id="help">
+  <strong>APERÇU 3D</strong>
+  <div class="row"><span class="k">Glisser</span><span>orbiter</span></div>
+  <div class="row"><span class="k">Z</span><span class="k">S</span><span>gaz · frein</span></div>
+  <div class="row"><span class="k">Q</span><span class="k">D</span><span>diriger</span></div>
+  <div class="row"><span class="k">A</span><span>atelier</span></div>
+</div>
 <div id="hud"><span id="spd">0</span><span id="unit">km/h</span></div>
 <script src="vendor/three.min.js"></script>
 <script>
@@ -87,14 +353,27 @@ ground.receiveShadow=true;scene.add(ground);
 const car=new THREE.Group();scene.add(car);
 const chassis=new THREE.Group();chassis.position.y=.5;car.add(chassis);
 const body=new THREE.Group();body.position.y=-.5;chassis.add(body);
-// Textures PNG de relief appliquées aux matériaux de la voiture (et non des stickers).
+
+// Textures de la voiture : peinture métallisée, vernis, gomme et flancs moulés.
+// Elles sont générées par tools/generate-car-textures.cjs (aucun CDN).
 const texLoader=new THREE.TextureLoader();
-const paintBump=texLoader.load('assets/body-paint-bump.png');paintBump.wrapS=paintBump.wrapT=THREE.RepeatWrapping;paintBump.repeat.set(2,2);
-const tireBump=texLoader.load('assets/tire-tread-bump.png');tireBump.wrapS=tireBump.wrapT=THREE.RepeatWrapping;tireBump.repeat.set(3,1);
-const paint=new THREE.MeshPhysicalMaterial({color:0xd4161c,metalness:.55,roughness:.27,clearcoat:1,clearcoatRoughness:.08,bumpMap:paintBump,bumpScale:.012});
+const maxAniso=renderer.capabilities.getMaxAnisotropy();
+function carTexture(file,rx,ry,colorData){
+ const t=texLoader.load('assets/'+file);
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=maxAniso;
+ if(colorData)t.encoding=THREE.sRGBEncoding;
+ return t;
+}
+const paintFlake=carTexture('paint-flake-normal.png',1.4,1.4,false);
+const paintRough=carTexture('paint-roughness.png',2,2,false);
+const tireTread=carTexture('tire-tread-normal.png',4,1,false);
+const tireWall=carTexture('tire-sidewall.png',1,1,true);
+const paint=new THREE.MeshPhysicalMaterial({color:0x5c030a,metalness:.45,roughness:.3,clearcoat:.8,clearcoatRoughness:.07,
+ normalMap:paintFlake,normalScale:new THREE.Vector2(.12,.12),roughnessMap:paintRough,envMapIntensity:.6});
 const dark=new THREE.MeshStandardMaterial({color:0x14161a,roughness:.6,metalness:.3});
 const glass=new THREE.MeshPhysicalMaterial({color:0x0a121a,metalness:.9,roughness:.05});
-const rubber=new THREE.MeshStandardMaterial({color:0x111111,roughness:.92,bumpMap:tireBump,bumpScale:.045});
+const tireTreadMat=new THREE.MeshStandardMaterial({color:0x151515,roughness:.9,metalness:.02,normalMap:tireTread,normalScale:new THREE.Vector2(.9,.9)});
+const tireWallMat=new THREE.MeshStandardMaterial({color:0xffffff,map:tireWall,roughness:.95,metalness:0,side:THREE.DoubleSide});
 const silver=new THREE.MeshStandardMaterial({color:0xd5d9de,metalness:1,roughness:.22});
 function add(g,m,x,y,z,parent=body,shadow=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=shadow;parent.add(o);return o;}
 function extrude(pts,depth,bev){const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],p[1]):s.moveTo(p[0],p[1]));
@@ -112,7 +391,7 @@ const head=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff4d0,emis
 const tail=new THREE.MeshStandardMaterial({color:0x550000,emissive:0xff0000,emissiveIntensity:.8});
 [-1,1].forEach(s=>add(new THREE.BoxGeometry(.06,.1,.3),head,2.1,.7,s*.5,body,false));
 add(new THREE.BoxGeometry(.06,.1,1.2),tail,-2.1,.8,0,body,false);
-// ailes (garde-boue) : montées sur le châssis, elles bougent avec la suspension
+// ailes (garde-boue) : elles suivent la caisse et la suspension
 const fg=new THREE.CylinderGeometry(.47,.47,.36,24,1,true,Math.PI/2,Math.PI);
 const fm=paint.clone();fm.side=THREE.DoubleSide;
 const WP=[[1.3,-TRK,true],[1.3,TRK,true],[-1.3,-TRK,false],[-1.3,TRK,false]]; // AVG, AVD, ARG, ARD
@@ -121,8 +400,10 @@ WP.forEach(w=>{const f=add(fg,fm,w[0],R,w[1]);f.rotation.x=Math.PI/2;});
 // roues : groupe de braquage > groupe de rotation
 function makeWheel(){
  const steer=new THREE.Group(),spin=new THREE.Group();steer.add(spin);
- const tire=add(new THREE.CylinderGeometry(R,R,W,40),rubber,0,0,0,spin);tire.rotation.x=Math.PI/2;
- for(let i=0;i<24;i++){const a=i/24*Math.PI*2;const b=add(new THREE.BoxGeometry(.035,.07,W*.9),rubber,Math.cos(a)*R,Math.sin(a)*R,0,spin,false);b.rotation.z=a;}
+ // bande de roulement mappée par la texture ; le centre du flanc reste ouvert
+ // pour laisser voir la jante, le disque et les étriers.
+ const tire=add(new THREE.CylinderGeometry(R,R,W,48,1,true),tireTreadMat,0,0,0,spin,false);tire.rotation.x=Math.PI/2;
+ [-1,1].forEach(s=>add(new THREE.RingGeometry(R*.72,R,48,1),tireWallMat,0,0,s*W/2,spin,false));
  const disc=add(new THREE.CylinderGeometry(R*.7,R*.7,W*.55,32),dark,0,0,0,spin,false);disc.rotation.x=Math.PI/2;
  [-1,1].forEach(s=>{
   const lip=add(new THREE.TorusGeometry(R*.7,.022,8,40),silver,0,0,s*W*.28,spin,false);
@@ -134,17 +415,34 @@ function makeWheel(){
 }
 const wheels=WP.map(w=>{const k=makeWheel();k.steer.position.set(w[0],R,w[1]);car.add(k.steer);return k;});
 
+// ---------- Menu : la touche A ouvre et ferme l'atelier ----------
+const studio=document.getElementById('studio'),menuToggle=document.getElementById('menuToggle'),menuReopen=document.getElementById('menuReopen');
+let menuOpen=true;
+function setMenu(open){
+ menuOpen=open;
+ studio.classList.toggle('is-closed',!open);
+ studio.inert=!open;
+ studio.setAttribute('aria-hidden',String(!open));
+ menuToggle.setAttribute('aria-expanded',String(open));
+ menuReopen.hidden=open;
+ menuReopen.setAttribute('aria-expanded',String(!open));
+ if(open){menuToggle.focus({preventScroll:true});}
+ else{menuReopen.focus({preventScroll:true});}
+}
+menuToggle.addEventListener('click',()=>setMenu(false));
+menuReopen.addEventListener('click',()=>setMenu(true));
+
 // ---------- Atelier stickers : projection sur les surfaces de la voiture ----------
 const stickerList=document.getElementById('stickerList'), pngUpload=document.getElementById('pngUpload');
 const stickerSize=document.getElementById('stickerSize'), stickerRotation=document.getElementById('stickerRotation');
-const studioHint=document.getElementById('studioHint'), placeButton=document.getElementById('placeButton');
+const studioHint=document.getElementById('studioHint'), placeButton=document.getElementById('placeButton'), placeLabel=document.getElementById('placeLabel');
 const stickerMeshes=[];let previewSticker=null,renderingPreview=false,selectedSticker=null,stickerName='Éclair',placeMode=false;
 const stickerDefs=[
  {name:'Éclair',kind:'lightning',color:'#d8ff3e',label:'Éclair'},
  {name:'Étoile',kind:'star',color:'#ffcf53',label:'Étoile'},
  {name:'Flamme',kind:'flame',color:'#ff654a',label:'Flamme'},
  {name:'Cœur',kind:'heart',color:'#ff6f91',label:'Cœur'},
- {name:'Turbo',kind:'text',color:'#74d7ff',label:'TURBO'}
+ {name:'Turbo',kind:'text',color:'#74d7ff',label:'Turbo'}
 ];
 function drawSticker(def){
  const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.clearRect(0,0,256,256);x.save();x.translate(128,128);
@@ -155,14 +453,19 @@ function drawSticker(def){
  else{x.fillStyle=def.color;x.strokeStyle='#171a1f';x.lineWidth=9;x.font='900 54px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.strokeText('TURBO',0,4);x.fillText('TURBO',0,4);}
  x.restore();return c;
 }
+function drawThumb(ctx,source,size){
+ const sw=source.width||256,sh=source.height||256,fit=Math.max(size/sw,size/sh),w=sw*fit,h=sh*fit;
+ ctx.drawImage(source,(size-w)/2,(size-h)/2,w,h);
+}
 function addChoice(def,texture){
  const b=document.createElement('button');b.type='button';b.className='sticker-choice';b.title=def.label;b.setAttribute('aria-label',def.label);
- const source=texture.image||drawSticker(def),icon=document.createElement('canvas');icon.width=icon.height=80;icon.getContext('2d').drawImage(source,0,0,80,80);b.appendChild(icon);
- b.addEventListener('click',()=>{document.querySelectorAll('.sticker-choice').forEach(e=>e.classList.remove('active'));b.classList.add('active');selectedSticker=texture;stickerName=def.label;studioHint.textContent='Sticker « '+stickerName+' » sélectionné. Cliquez sur Placer, puis sur la carrosserie.';});stickerList.appendChild(b);return b;
+ const source=texture.image||drawSticker(def),icon=document.createElement('canvas');icon.width=icon.height=80;const ictx=icon.getContext('2d');ictx.clearRect(0,0,80,80);drawThumb(ictx,source,80);b.appendChild(icon);
+ const caption=document.createElement('span');caption.className='swatch-label';caption.textContent=def.label;b.appendChild(caption);
+ b.addEventListener('click',()=>{document.querySelectorAll('.sticker-choice').forEach(e=>e.classList.remove('active'));b.classList.add('active');selectedSticker=texture;stickerName=def.label;studioHint.textContent='Motif « '+stickerName+' » sélectionné. Activez le placement, puis cliquez sur la carrosserie.';});stickerList.appendChild(b);return b;
 }
 for(const def of stickerDefs){const canvas=drawSticker(def),texture=new THREE.CanvasTexture(canvas);texture.encoding=THREE.sRGBEncoding;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();const btn=addChoice(def,texture);if(!selectedSticker){selectedSticker=texture;btn.classList.add('active');}}
 // Motif livery PNG généré pour SimDrive, prêt à projeter sur la carrosserie.
-const liveryImage=new Image();liveryImage.onload=()=>{const liveryTexture=new THREE.Texture(liveryImage);liveryTexture.encoding=THREE.sRGBEncoding;liveryTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();liveryTexture.needsUpdate=true;addChoice({label:'Livery cyan & or',kind:'generated',color:'#55e6ff'},liveryTexture);};liveryImage.src='assets/simdrive-livery.png';
+const liveryImage=new Image();liveryImage.onload=()=>{const liveryTexture=new THREE.Texture(liveryImage);liveryTexture.encoding=THREE.sRGBEncoding;liveryTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();liveryTexture.needsUpdate=true;addChoice({label:'Livery',kind:'generated',color:'#55e6ff'},liveryTexture);};liveryImage.src='assets/simdrive-livery.png';
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
 // Vector3 ne s'indexe pas avec [0, 1, 2] : lire ses coordonnées avec getComponent().
 function clipPolygon(poly,axis,bound,keepGreater){
@@ -177,9 +480,10 @@ function clipPolygon(poly,axis,bound,keepGreater){
  }
  return out;
 }
+function disposeDecal(decal){if(!decal)return;if(decal.parent)decal.parent.remove(decal);decal.geometry.dispose();decal.material.dispose();}
 function projectSticker(hit){
  const isPreview=renderingPreview;
- if(isPreview&&previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}
+ if(isPreview&&previewSticker){disposeDecal(previewSticker);previewSticker=null;}
  const n=hit.face.normal.clone().transformDirection(hit.object.matrixWorld).applyQuaternion(car.quaternion.clone().invert()).normalize();
  let up=new THREE.Vector3(0,1,0);if(Math.abs(up.dot(n))>.92)up.set(0,0,1);
  let right=up.clone().cross(n).normalize(),vertical=n.clone().cross(right).normalize();
@@ -187,7 +491,10 @@ function projectSticker(hit){
  const origin=car.worldToLocal(hit.point.clone()),size=Number(stickerSize.value),half=size/2,depth=.28;
  const positions=[],uvs=[];
  car.updateMatrixWorld(true);
- car.traverse(obj=>{if(!obj.isMesh||obj===ground||stickerMeshes.includes(obj)||!obj.geometry.attributes.position)return;
+ // On ne projette que sur le panneau réellement cliqué : un sticker ne doit pas
+ // se dédoubler sur l'aileron ou une autre pièce située derrière la tôle.
+ const panel=hit.object;
+ car.traverse(obj=>{if(obj!==panel||!obj.isMesh||!obj.geometry.attributes.position)return;
   const geom=obj.geometry,pos=geom.attributes.position,index=geom.index,count=index?index.count:pos.count;
   for(let i=0;i<count;i+=3){let poly=[];for(let j=0;j<3;j++){const id=index?index.getX(i+j):i+j,p=new THREE.Vector3().fromBufferAttribute(pos,id).applyMatrix4(obj.matrixWorld);car.worldToLocal(p);const d=p.clone().sub(origin);poly.push(new THREE.Vector3(d.dot(right),d.dot(vertical),d.dot(n)));}
    for(const [axis,bound,greater] of [[0,-half,true],[0,half,false],[1,-half,true],[1,half,false],[2,-depth,true],[2,depth,false]])poly=clipPolygon(poly,axis,bound,greater);
@@ -198,20 +505,24 @@ function projectSticker(hit){
  if(!positions.length)return false;
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();
  const material=new THREE.MeshBasicMaterial({map:selectedSticker,transparent:true,opacity:isPreview?.58:1,alphaTest:.015,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,toneMapped:false});
- const decal=new THREE.Mesh(geometry,material);decal.renderOrder=2;car.add(decal);
+ const decal=new THREE.Mesh(geometry,material);decal.renderOrder=2;
+ // Le sticker est parenté au panneau réellement cliqué : il reste collé à la
+ // carrosserie (et suit la suspension, le braquage ou la rotation d'une roue).
+ car.add(decal);
+ (hit.object||car).attach(decal);
  if(isPreview){previewSticker=decal;return true;}
  stickerMeshes.push(decal);updateStickerCount();return true;
 }
 function updateStickerCount(){const n=stickerMeshes.length;document.getElementById('stickerCount').textContent=n+' sticker'+(n===1?' posé':'s posés');}
-placeButton.addEventListener('click',()=>{placeMode=!placeMode;if(!placeMode&&previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}placeButton.classList.toggle('active',placeMode);placeButton.innerHTML=placeMode?'<span>✦</span> Mode placement actif':'<span>✦</span> Placer sur la voiture';studioHint.textContent=placeMode?'Cliquez sur une partie visible de la voiture pour poser le sticker.':'Activez le placement puis cliquez sur une surface de la voiture.';});
-document.getElementById('clearStickers').addEventListener('click',()=>{for(const d of stickerMeshes){car.remove(d);d.geometry.dispose();d.material.dispose();}stickerMeshes.length=0;updateStickerCount();studioHint.textContent='Tous les stickers ont été retirés.';});
+placeButton.addEventListener('click',()=>{placeMode=!placeMode;if(!placeMode&&previewSticker){disposeDecal(previewSticker);previewSticker=null;}placeButton.classList.toggle('active',placeMode);placeButton.setAttribute('aria-pressed',String(placeMode));placeLabel.textContent=placeMode?'Cliquez sur la voiture':'Placer sur la voiture';studioHint.textContent=placeMode?'Cliquez sur une partie visible de la voiture pour poser le sticker.':'Activez le placement puis cliquez sur une surface de la voiture.';});
+document.getElementById('clearStickers').addEventListener('click',()=>{for(const d of stickerMeshes)disposeDecal(d);stickerMeshes.length=0;updateStickerCount();studioHint.textContent='Tous les stickers ont été retirés.';});
 stickerSize.addEventListener('input',()=>document.getElementById('sizeValue').value=Number(stickerSize.value).toFixed(2).replace('.',',')+' m');
 stickerRotation.addEventListener('input',()=>document.getElementById('rotationValue').value=stickerRotation.value+'°');
-pngUpload.addEventListener('change',()=>{const file=pngUpload.files&&pngUpload.files[0];if(!file)return;if(file.type!=='image/png'&& !file.name.toLowerCase().endsWith('.png')){studioHint.textContent='Choisissez un fichier PNG.';pngUpload.value='';return;}if(file.size>8*1024*1024){studioHint.textContent='Cette image dépasse la limite de 8 Mo.';pngUpload.value='';return;}const image=new Image();image.onload=()=>{if(image.width>4096||image.height>4096){studioHint.textContent='Dimensions maximales : 4096 × 4096 px.';URL.revokeObjectURL(image.src);return;}const texture=new THREE.Texture(image);texture.encoding=THREE.sRGBEncoding;texture.needsUpdate=true;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();const def={label:file.name.slice(0,24),kind:'uploaded'};const btn=addChoice(def,texture);btn.querySelector('canvas').getContext('2d').drawImage(image,0,0,80,80);btn.click();studioHint.textContent='PNG importé. Vous pouvez le placer et régler sa taille et sa rotation.';URL.revokeObjectURL(image.src);};image.onerror=()=>studioHint.textContent='Impossible de lire ce PNG.';image.src=URL.createObjectURL(file);pngUpload.value='';});
+pngUpload.addEventListener('change',()=>{const file=pngUpload.files&&pngUpload.files[0];if(!file)return;if(file.type!=='image/png'&& !file.name.toLowerCase().endsWith('.png')){studioHint.textContent='Choisissez un fichier PNG.';pngUpload.value='';return;}if(file.size>8*1024*1024){studioHint.textContent='Cette image dépasse la limite de 8 Mo.';pngUpload.value='';return;}const image=new Image();image.onload=()=>{if(image.width>4096||image.height>4096){studioHint.textContent='Dimensions maximales : 4096 × 4096 px.';URL.revokeObjectURL(image.src);return;}const texture=new THREE.Texture(image);texture.encoding=THREE.sRGBEncoding;texture.needsUpdate=true;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();const def={label:file.name.slice(0,18),kind:'uploaded'};const btn=addChoice(def,texture);btn.click();studioHint.textContent='PNG importé. Vous pouvez le placer et régler sa taille et sa rotation.';URL.revokeObjectURL(image.src);};image.onerror=()=>studioHint.textContent='Impossible de lire ce PNG.';image.src=URL.createObjectURL(file);pngUpload.value='';});
 function stickerHitAt(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);raycaster.setFromCamera(pointer,camera);const targets=[];car.traverse(o=>{if(o.isMesh&&!stickerMeshes.includes(o)&&o!==previewSticker)targets.push(o);});return raycaster.intersectObjects(targets,false)[0];}
-renderer.domElement.addEventListener('pointermove',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(hit){renderingPreview=true;projectSticker(hit);renderingPreview=false;}else if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}});
-renderer.domElement.addEventListener('pointerleave',()=>{if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}});
-renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}if(hit){if(projectSticker(hit)){studioHint.textContent='Sticker posé ! Choisissez un autre motif ou continuez à personnaliser.';}else studioHint.textContent='Cette surface est trop étroite pour ce sticker. Essayez un autre endroit ou réduisez sa taille.';}else studioHint.textContent='Cliquez directement sur une surface visible de la voiture.';dragging=false;camLastInput=performance.now();},{capture:true});
+renderer.domElement.addEventListener('pointermove',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(hit){renderingPreview=true;projectSticker(hit);renderingPreview=false;}else if(previewSticker){disposeDecal(previewSticker);previewSticker=null;}});
+renderer.domElement.addEventListener('pointerleave',()=>{if(previewSticker){disposeDecal(previewSticker);previewSticker=null;}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;const hit=stickerHitAt(e);if(previewSticker){disposeDecal(previewSticker);previewSticker=null;}if(hit){if(projectSticker(hit)){studioHint.textContent='Sticker posé ! Choisissez un autre motif ou continuez à personnaliser.';}else studioHint.textContent='Cette surface est trop étroite pour ce sticker. Essayez un autre endroit ou réduisez sa taille.';}else studioHint.textContent='Cliquez directement sur une surface visible de la voiture.';dragging=false;camLastInput=performance.now();},{capture:true});
 
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
@@ -219,7 +530,19 @@ const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0};
 const wheelOmega=[0,0,0,0]; // rad/s, dans l'ordre AVG, AVD, ARG, ARD
 let axs=0,ays=0,drift=false,wsExtra=0,locked=false,inp={acc:0,brk:0};
 const keys={};
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();});
+addEventListener('keydown',e=>{
+ const tag=e.target&&e.target.tagName;
+ if(tag==='INPUT'&&/^(text|search|number|email|password|url)$/i.test(e.target.type||''))return;
+ // A ouvre / ferme l'atelier, comme le bouton du panneau.
+ if((e.key==='a'||e.key==='A')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setMenu(!menuOpen);return;}
+ // Les contrôles du panneau gardent leur clavier natif pour les flèches et la validation,
+ // mais Z/S/Q/D continuent de piloter la voiture même après un clic dans l'atelier.
+ if(e.target&&e.target.closest&&e.target.closest('button,input,label,a,select,textarea')){
+  if(e.key===' '||e.key==='Enter'||e.key.startsWith('Arrow'))return;
+ }
+ keys[e.key.toLowerCase()]=true;
+ if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();
+});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -228,7 +551,7 @@ const clampF=(F,mu,Fz)=>clamp(F,-mu*Fz*.98,mu*Fz*.98);
 function step(dt){
  const acc=!!(keys.z||keys.w),serviceBrake=!!keys.s,handbrake=!!keys[' '];
  const brk=serviceBrake||handbrake;
- const lt=!!(keys.q||keys.a),rt=!!keys.d;
+ const lt=!!keys.q,rt=!!keys.d;
  inp={acc,brk};
  drift=acc&&brk;
  const maxS=.62/(1+Math.abs(st.u)/14);
@@ -328,7 +651,6 @@ function puff(x,z,vx,vz){const s=puffs[pi=(pi+1)%puffs.length];s.position.set(x,
 
 function effects(dt){
  const c=Math.cos(st.th),s=Math.sin(st.th);
- const wv=[Math.cos,Math.sin];
  const slipR=Math.abs(st.v-B*st.r);
  const skidding=(slipR>2.5||wsExtra>4||(locked&&Math.abs(st.u)>3))&&Math.abs(st.u)>1.5||(wsExtra>4);
  [-1,1].forEach((side,k)=>{
@@ -386,7 +708,7 @@ let camAng=0,last=performance.now();
 // contrôle caméra libre (flèches / souris), retour auto après 3 s
 let camYaw=0,camPitch=0,camLastInput=-1e9,dragging=false;
 const CAM_RETURN=3000;
-addEventListener('pointerdown',e=>{if(placeMode){dragging=false;return;}dragging=true;camLastInput=performance.now();});
+addEventListener('pointerdown',e=>{if(e.target&&e.target.closest&&e.target.closest('#studio,#menuReopen'))return;if(placeMode){dragging=false;return;}dragging=true;camLastInput=performance.now();});
 addEventListener('pointerup',()=>{dragging=false;camLastInput=performance.now();});
 addEventListener('pointercancel',()=>{dragging=false;});
 addEventListener('pointermove',e=>{
