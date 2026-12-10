@@ -1,6 +1,7 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const THREE=require('../vendor/three.min.js');
 
 test('both entry pages are identical and inline JavaScript parses',()=>{
  const html=fs.readFileSync('index.html','utf8');
@@ -22,4 +23,19 @@ test('the customization studio supports built-in stickers and PNG import',()=>{
  assert.match(html,/stickerSize/);
  assert.match(html,/stickerRotation/);
  assert.match(html,/clearStickers/);
+});
+test('sticker clipping keeps car panels inside the decal box',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const start=html.indexOf('function clipPolygon('),end=html.indexOf('\nfunction projectSticker',start);
+ assert.ok(start>=0&&end>start,'clipPolygon helper should be present');
+ const clipPolygon=new Function('THREE',`${html.slice(start,end)} return clipPolygon;`)(THREE);
+ const clipToStickerBox=poly=>{
+  for(const [axis,bound,keepGreater] of [[0,-.35,true],[0,.35,false],[1,-.35,true],[1,.35,false],[2,-.28,true],[2,.28,false]])poly=clipPolygon(poly,axis,bound,keepGreater);
+  return poly;
+ };
+ const panelTriangle=[new THREE.Vector3(-2,.28,0),new THREE.Vector3(-2,-.16,0),new THREE.Vector3(2,-.16,0)];
+ const clipped=clipToStickerBox(panelTriangle);
+ assert.equal(clipped.length,4,'a normal side-panel hit should produce a decal polygon');
+ for(const vertex of clipped){assert.ok(Math.abs(vertex.x)<=.35+1e-8);assert.ok(Math.abs(vertex.y)<=.35+1e-8);assert.ok(Math.abs(vertex.z)<=.28+1e-8);}
+ assert.deepEqual(clipToStickerBox([new THREE.Vector3(0,0,1),new THREE.Vector3(.1,0,1),new THREE.Vector3(0,.1,1)]),[]);
 });
