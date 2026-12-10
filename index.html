@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>SimDrive — Trafic infini</title>
-<meta name="claude:search" content="Jeu de voiture 3D en navigateur sur une grande piste plate. Voiture de sport avec roues qui tournent selon la vitesse, suspensions à ressorts indépendantes et drift. Contrôles ZQSD, compteur de vitesse en km/h. Ressemble à un simulateur de drift arcade.">
+<title>SimDrive — Conduite & trafic autonome</title>
+<meta name="description" content="Simulateur de conduite 3D avec trafic autonome réactif, intersections à feux et ronds-points générés autour de la route.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -16,7 +16,7 @@ canvas{display:block}
 #help{position:fixed;top:20px;left:22px;color:white;font:14px/1.7 system-ui;text-shadow:0 2px 6px #000;pointer-events:none} #help strong{font-size:20px} </style>
 </head>
 <body>
-<div id="help"><strong>SIMDRIVE · ROUTE INFINIE</strong><br>40 véhicules · trafic réactif · double sens<br>Z / W : accélérer · S : freiner · Q / A / D : tourner<br>Espace : frein à main · Flèches / souris : caméra</div>
+<div id="help"><strong>SIMDRIVE · TRAFIC AUTONOME</strong><br>40 conducteurs réactifs · carrefours & ronds-points<br>Z / W : accélérer · S : freiner · Q / A / D : tourner<br>Espace : frein à main · Flèches / souris : caméra</div>
 <div id="hud"><span id="spd">0</span><span id="unit">km/h</span></div>
 <script src="vendor/three.min.js"></script>
 <script src="traffic.js"></script>
