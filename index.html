@@ -164,7 +164,19 @@ for(const def of stickerDefs){const canvas=drawSticker(def),texture=new THREE.Ca
 // Motif livery PNG généré pour SimDrive, prêt à projeter sur la carrosserie.
 const liveryImage=new Image();liveryImage.onload=()=>{const liveryTexture=new THREE.Texture(liveryImage);liveryTexture.encoding=THREE.sRGBEncoding;liveryTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();liveryTexture.needsUpdate=true;addChoice({label:'Livery cyan & or',kind:'generated',color:'#55e6ff'},liveryTexture);};liveryImage.src='assets/simdrive-livery.png';
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-function clipPolygon(poly,axis,bound,keepGreater){const out=[];if(!poly.length)return out;for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length],da=(keepGreater?a[axis]-bound:bound-a[axis]),db=(keepGreater?b[axis]-bound:bound-b[axis]),ina=da>=-1e-8,inb=db>=-1e-8;if(ina)out.push(a);if(ina!==inb){const t=da/(da-db);out.push(a.clone().lerp(b,t));}}return out;}
+// Vector3 ne s'indexe pas avec [0, 1, 2] : lire ses coordonnées avec getComponent().
+function clipPolygon(poly,axis,bound,keepGreater){
+ const out=[];
+ if(!poly.length)return out;
+ for(let i=0;i<poly.length;i++){
+  const a=poly[i],b=poly[(i+1)%poly.length],valueA=a.getComponent(axis),valueB=b.getComponent(axis);
+  const da=keepGreater?valueA-bound:bound-valueA,db=keepGreater?valueB-bound:bound-valueB;
+  const ina=da>=-1e-8,inb=db>=-1e-8;
+  if(ina)out.push(a);
+  if(ina!==inb){const t=da/(da-db);out.push(a.clone().lerp(b,t));}
+ }
+ return out;
+}
 function projectSticker(hit){
  const isPreview=renderingPreview;
  if(isPreview&&previewSticker){car.remove(previewSticker);previewSticker.geometry.dispose();previewSticker.material.dispose();previewSticker=null;}
