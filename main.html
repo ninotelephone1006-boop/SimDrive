@@ -103,54 +103,85 @@ function makeWheel(){
 }
 const wheels=WP.map(w=>{const k=makeWheel();k.steer.position.set(w[0],R,w[1]);car.add(k.steer);return k;});
 
-// ---------- Physique ----------
-const M=1250,A=1.3,B=1.3,L=2.6,IZ=1900,H=.5,G=9.81,CA=60000;
+// ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
+const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
 const st={x:0,z:0,th:0,u:0,v:0,r:0,steer:0};
-let axs=0,ays=0,drift=false,wr=0,wsExtra=0,locked=false,inp={acc:0,brk:0};
+const wheelOmega=[0,0,0,0]; // rad/s, dans l'ordre AVG, AVD, ARG, ARD
+let axs=0,ays=0,drift=false,wsExtra=0,locked=false,inp={acc:0,brk:0};
 const keys={};
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-const clampF=(F,mu,Fz)=>Math.max(-mu*Fz*.98,Math.min(mu*Fz*.98,F));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const clampF=(F,mu,Fz)=>clamp(F,-mu*Fz*.98,mu*Fz*.98);
 
 function step(dt){
- const acc=!!(keys.z||keys.w),brkKey=!!keys.s,hb=!!keys[' '];
- const brk=brkKey||hb;           // espace freine aussi
+ const acc=!!(keys.z||keys.w),serviceBrake=!!keys.s,handbrake=!!keys[' '];
+ const brk=serviceBrake||handbrake;
  const lt=!!(keys.q||keys.a),rt=!!keys.d;
  inp={acc,brk};
- const {u,v,r}=st;
- drift=acc&&brk;                 // drift uniquement si on freine en accélérant
- const maxS=.62/(1+Math.abs(u)/14);
- const tg=((lt?1:0)-(rt?1:0))*maxS;
- st.steer+=(tg-st.steer)*Math.min(1,(tg?8:10)*dt);
- const df=.45*u*u;const Fzf=Math.max(M*G*B/L-M*axs*H/L,2000)+df,Fzr=Math.max(M*G*A/L+M*axs*H/L,2000)+df;
- const muF=1.25,muR=drift?.62:1.45;
- const sg=Math.tanh(u*3);
- let FxF=0,FxR=0,raw=0;
- if(acc){raw=FxR=u<-.5?6000:Math.min(6000,455000/Math.max(Math.abs(u),1.8));}
- if(brk&&!acc){ if(u>.6){FxF=-.7*9500*sg;FxR=-.3*9500*sg;} else FxR=(brkKey&&u>-14)?-3800:0; }
- if(drift&&acc)FxR=Math.min(FxR,.5*muR*Fzr);else if(!drift)FxR=Math.min(FxR,.7*muR*Fzr);
- if(hb&&!acc)FxR=-sg*.35*muR*Fzr;
- FxF=clampF(FxF,muF,Fzf);FxR=clampF(FxR,muR,Fzr);
- const ua=Math.max(Math.abs(u),1.5),su=u<0?-1:1;
- const af=Math.atan2(v+A*r,ua)-st.steer*su, ar=Math.atan2(v-B*r,ua);
- const lf=Math.sqrt(Math.max(1-(FxF/(muF*Fzf))**2,.04)), lr=Math.sqrt(Math.max(1-(FxR/(muR*Fzr))**2,.04));
- const Fyf=-muF*Fzf*Math.tanh(CA*af/(muF*Fzf))*lf;
- const Fyr=-muR*Fzr*Math.tanh(CA*ar/(muR*Fzr))*lr;
- const cs=Math.cos(st.steer),sn=Math.sin(st.steer);
- const Fx=FxR+FxF*cs-Fyf*sn-.75*u*Math.abs(u)-180*Math.tanh(u*4);
- const Fy=Fyr+Fyf*cs+FxF*sn;
- const Mz=A*(Fyf*cs+FxF*sn)-B*Fyr-700*r;
- const ax=Fx/M,ay=Fy/M;
+ drift=acc&&brk;
+ const maxS=.62/(1+Math.abs(st.u)/14);
+ const targetSteer=((lt?1:0)-(rt?1:0))*maxS;
+ st.steer+=(targetSteer-st.steer)*Math.min(1,(targetSteer?8:10)*dt);
+ const speed=Math.abs(st.u);
+ const steerSign=st.u<-.5?-1:1;
+ const steering=st.steer*steerSign;
+ // Transfert longitudinal de charge : l'accélération vient uniquement des forces de contact.
+ const staticFront=M*G*B/L, staticRear=M*G*A/L;
+ const transfer=clamp(M*axs*H/L,-staticFront*.65,staticRear*.65);
+ const axleLoads=[staticFront-transfer,staticRear+transfer];
+ const frontLoad=Math.max(1200,axleLoads[0]/2),rearLoad=Math.max(1200,axleLoads[1]/2);
+ const muFront=1.25,muRear=(handbrake||drift)?0.68:1.38;
+ let totalFx=0,totalFy=0,totalMz=0;
+ const inertiaWheel=1.15;
+ const driveTorque=acc?clamp(2300*(1-speed/58),0,2300):0; // couple moteur par roue arrière
+ const serviceTorque=serviceBrake?1750:0;
+ const rearBrakeTorque=handbrake?5200:serviceTorque;
+ for(let i=0;i<4;i++){
+  const front=i<2, x=front?A:-B, y=(i%2===0?-TRK:TRK);
+  const delta=front?steering:0, load=front?frontLoad:rearLoad, mu=front?muFront:muRear;
+  const vLong=st.u-st.r*y, vLat=st.v+st.r*x;
+  // Vitesse longitudinale/laterale dans le repère de la roue braquée.
+  const c=Math.cos(delta),sn=Math.sin(delta);
+  const tireLong=vLong*c+vLat*sn;
+  const tireLat=-vLong*sn+vLat*c;
+  const slipSpeed=wheelOmega[i]*R-tireLong;
+  let fxWheel=clampF(slipSpeed*9500,mu,load);
+  const slipAngle=Math.atan2(tireLat,Math.max(Math.abs(tireLong),1.5));
+  let fyWheel=-mu*load*Math.tanh(CA*slipAngle/(mu*load));
+  // Cercle de friction : le freinage/traction réduit l'adhérence latérale disponible.
+  const cap=mu*load*.98, used=Math.hypot(fxWheel,fyWheel);
+  if(used>cap){const scale=cap/used;fxWheel*=scale;fyWheel*=scale;}
+  const fxBody=fxWheel*c-fyWheel*sn,fyBody=fxWheel*sn+fyWheel*c;
+  totalFx+=fxBody;totalFy+=fyBody;totalMz+=x*fyBody-y*fxBody;
+  const isDriven=i>=2;
+  let motor=isDriven?driveTorque:0;
+  let brakeTorque=front?serviceTorque:rearBrakeTorque;
+  // La pédale S freine les quatre roues; espace agit surtout comme frein à main arrière.
+  const omegaSign=Math.abs(wheelOmega[i])>.5?Math.sign(wheelOmega[i]):Math.sign(tireLong||motor);
+  const brake=Math.min(brakeTorque,Math.abs(wheelOmega[i])*inertiaWheel/Math.max(dt,.001));
+  const brakeMoment=brake*omegaSign;
+  wheelOmega[i]+=(motor-fxWheel*R-brakeMoment)/inertiaWheel*dt;
+  if(!acc&&brakeTorque&&Math.abs(wheelOmega[i])<.15)wheelOmega[i]=0;
+ }
+ // Résistances au roulement et à l'air, sans accélération artificielle du châssis.
+ totalFx-=.75*st.u*Math.abs(st.u)+180*Math.tanh(st.u*4);
+ totalFy-=.75*st.v*Math.abs(st.v);
+ const ax=totalFx/M,ay=totalFy/M;
+ const yawAcc=(totalMz-700*st.r)/IZ;
+ const oldU=st.u;
  axs+=(ax-axs)*Math.min(1,12*dt);ays+=(ay-ays)*Math.min(1,12*dt);
- st.u+=(ax+r*v)*dt;st.v+=(ay-r*u)*dt;st.r+=Mz/IZ*dt;
+ st.u+=(ax+st.r*st.v)*dt;st.v+=(ay-st.r*st.u)*dt;st.r+=yawAcc*dt;
+ // Un frein ne doit pas transformer la voiture en marche arrière faute de rapport engagé.
+ if(!acc&&brk&&(oldU*st.u<0||Math.abs(st.u)<.45)){
+  st.u=0;
+  for(let i=0;i<4;i++)wheelOmega[i]=0;
+ }
  const c=Math.cos(st.th),s=Math.sin(st.th);
  st.x+=(st.u*c-st.v*s)*dt;st.z+=(-st.u*s-st.v*c)*dt;st.th+=st.r*dt;
- // rotation des roues arrière : patinage / blocage
- locked=hb&&!acc;
- wsExtra=drift&&acc?14:(acc?Math.max(0,raw/(muR*Fzr)-.85)*30:0);
- const wt=locked?0:st.u+wsExtra;
- wr+=(wt-wr)*Math.min(1,14*dt);
+ locked=handbrake&&!acc;
+ wsExtra=Math.max(Math.abs(wheelOmega[2]*R-st.u),Math.abs(wheelOmega[3]*R-st.u));
 }
 
 // suspension : 4 ressorts-amortisseurs indépendants
@@ -208,10 +239,6 @@ function effects(dt){
 }
 
 // ---------- Sensation de vitesse ----------
-// 1) bornes/poteaux fixes dans le monde : repères qui défilent
-const PN=21,PS=22,pil=new THREE.InstancedMesh(new THREE.BoxGeometry(.45,2.4,.45),new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:.5,emissive:0x331500}),PN*PN);
-pil.frustumCulled=false;pil.castShadow=false;scene.add(pil);
-const pd=new THREE.Object3D();
 // 2) traits de vitesse
 const SN=160,sPos=[],sGeo=new THREE.BufferGeometry();
 sGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(SN*6),3));
@@ -225,10 +252,6 @@ document.body.appendChild(vig);
 function speedFx(){
  const sp=Math.hypot(st.u,st.v),k=Math.max(0,Math.min(1,(sp-8)/55));
  const c=Math.cos(st.th),s=Math.sin(st.th);
- // poteaux
- const bx=Math.round(st.x/PS)*PS,bz=Math.round(st.z/PS)*PS;let n=0;
- for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){pd.position.set(bx+i*PS,1.2,bz+j*PS);pd.updateMatrix();pil.setMatrixAt(n++,pd.matrix);}
- pil.instanceMatrix.needsUpdate=true;
  // traits
  const vx=st.u*c-st.v*s,vz=-st.u*s-st.v*c,vl=Math.hypot(vx,vz)||1,dx=vx/vl,dz=vz/vl;
  const a=sGeo.attributes.position.array,len=Math.min(sp*.05,6);
@@ -268,7 +291,7 @@ function frame(t){
  for(let i=0;i<4;i++)step(dt/4);
  suspension(dt);effects(dt);
  car.position.set(st.x,0,st.z);car.rotation.y=st.th;
- fAng+=st.u/R*dt;rAng+=wr/R*dt;
+ fAng+=((wheelOmega[0]+wheelOmega[1])*.5)*dt;rAng+=((wheelOmega[2]+wheelOmega[3])*.5)*dt;
  wheels[0].steer.rotation.y=wheels[1].steer.rotation.y=st.steer;
  wheels[0].spin.rotation.z=wheels[1].spin.rotation.z=-fAng;
  wheels[2].spin.rotation.z=wheels[3].spin.rotation.z=-rAng;
