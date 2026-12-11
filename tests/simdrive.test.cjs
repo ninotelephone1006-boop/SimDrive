@@ -49,12 +49,12 @@ test('generated car textures are present and wired into the materials',()=>{
  assert.match(html,/map:tireWall/);
  assert.doesNotMatch(html,/body-paint-bump|tire-tread-bump/);
 });
-test('A opens and closes the studio, and decals stay glued to their panel',()=>{
+test('R opens and closes the studio, and decals stay glued to their panel',()=>{
  const html=fs.readFileSync('index.html','utf8');
  assert.match(html,/id="menuToggle"/);
  assert.match(html,/id="menuReopen"/);
  assert.match(html,/function setMenu\(open\)/);
- assert.match(html,/e\.key==='a'\|\|e\.key==='A'/);
+ assert.match(html,/e\.key==='r'\|\|e\.key==='R'/);
  assert.match(html,/setMenu\(!menuOpen\)/);
  // Le sticker est attaché au panneau cliqué : il suit suspension, braquage et rotation.
  assert.match(html,/\(hit\.object\|\|car\)\.attach\(decal\)/);
