@@ -61,3 +61,27 @@ test('R opens and closes the studio, and decals stay glued to their panel',()=>{
  assert.match(html,/function disposeDecal\(decal\)/);
  assert.doesNotMatch(html,/keys\.q\|\|keys\.a/);
 });
+test('the circuit is a wide poly-track ribbon built from arcs and straights',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ const hw=Number(html.match(/const HW=([\d.]+)/)[1]);
+ assert.ok(hw*2>=16,'the road should be at least 16 m wide for fast driving and drifting');
+ assert.match(html,/const layout=\[/);
+ assert.match(html,/vibreurs rouge\/blanc/);
+ assert.match(html,/ConeGeometry/,'low-poly mountains scenery');
+ assert.doesNotMatch(html,/CatmullRomCurve3\(coursePoints/);
+});
+test('drift is assisted instead of spinning out, and top speed is higher',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.match(html,/const DRIFT=\{/);
+ assert.match(html,/Aide au drift/);
+ assert.match(html,/driveTorque=acc\?clamp\(2600\*\(1-speed\/85\),0,2600\)/);
+});
+test('the ghost replays the full car state with the player paint at 70 % opacity when close',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.match(html,/GHOST_NEAR=\.7/);
+ assert.match(html,/g\.color\.copy\(src\.color\)/,'ghost follows the real car paint');
+ assert.match(html,/car\.clone\(true\)/);
+ // enregistrement : position, cap, braquage, roues, suspension et feux de frein
+ assert.match(html,/r3\(st\.steer\),r2\(fAng\),r2\(rAng\),r3\(chassis\.position\.y\),r3\(chassis\.rotation\.z\),r3\(chassis\.rotation\.x\),inp\.brk\?1:0/);
+ assert.match(html,/function ghostSample\(ms\)/);
+});

@@ -2,9 +2,14 @@
 
 Atelier de conduite et de personnalisation 3D dans le navigateur, sans compilation. Lancez `npm start` puis ouvrez `index.html` ou `main.html` (les deux pages sont identiques). Three.js est distribué dans `vendor/`, avec sa licence : aucun CDN n'est nécessaire.
 
-## Parkour chronométré
+## Circuit chronométré
 
-Un parcours aérien étroit avec virages serrés, quatre checkpoints lumineux, chrono et retour automatique sur la piste. Passez la ligne de départ pour lancer un run ; **F** (appui simple) ramène au dernier checkpoint, **F deux fois rapidement** recommence au départ. Le meilleur temps et sa trace fantôme sont conservés dans le navigateur.
+Un circuit large façon « poly track » : ruban de 19 m, longues lignes droites, virages rapides et deux épingles assez larges pour dériver, vibreurs rouge/blanc, rebords, piliers et montagnes low-poly. Six checkpoints lumineux, portique de départ et ligne d'arrivée à damier. Le chrono démarre quand vous franchissez la ligne de départ ; sortir de la dalle ramène au dernier checkpoint.
+
+- **F** (appui simple) : retour au dernier checkpoint. **F deux fois rapidement** : retour avant la ligne de départ.
+- **Fantôme** : le meilleur temps est conservé dans le navigateur avec un enregistrement complet de la voiture (position, cap, braquage, roues, suspension, feux de frein). Il est rejoué à l'identique avec votre peinture et vos stickers, à 70 % d'opacité quand vous êtes près de lui (un peu plus marqué de loin ; constantes `GHOST_NEAR` / `GHOST_FAR`).
+- **Drift** : gaz + frein (`S` ou `Espace`) engage le drift ; un contre-braquage assisté tient le dérapage (≈ 29° maximum) au lieu de partir en toupie. Gauche/droite règlent le sens et l'angle, relâcher la direction redresse. Réglages dans l'objet `DRIFT`.
+- Vitesse de pointe ≈ 245 km/h.
 
 ## Atelier de stickers
 
@@ -22,8 +27,8 @@ Un parcours aérien étroit avec virages serrés, quatre checkpoints lumineux, c
 | `Z` / `W` | Accélérer |
 | `S` | Freiner |
 | `Q` / `D` | Tourner à gauche / à droite |
-| `Espace` | Frein à main |
-| `F` | Dernier checkpoint (deux appuis rapides : recommencer) |
+| `Espace` | Frein à main (avec les gaz : drift) |
+| `F` | Dernier checkpoint (deux appuis rapides : avant la ligne de départ) |
 | Flèches / glisser souris | Orbiter autour de la voiture |
 
 ## Textures de la voiture
