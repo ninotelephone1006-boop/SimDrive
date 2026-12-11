@@ -77,17 +77,40 @@ test('the circuit is a wide poly-track ribbon built from arcs and straights',()=
  assert.match(html,/ConeGeometry/,'low-poly mountains scenery');
  assert.doesNotMatch(html,/CatmullRomCurve3\(coursePoints/);
 });
-test('drift is assisted instead of spinning out, and top speed is higher',()=>{
+test('the arcade drift servo holds 80 degrees and keeps its speed',()=>{
+ const {makeSim,run}=require('../tools/sim-physics.cjs');
+ const sim=makeSim();
+ const deg=rad=>Math.abs(rad)*180/Math.PI;
+ // Lancé à 80 km/h, braquage à fond + gaz : la voiture se cale à ~80° de dérapage.
+ const log=run(sim,{seconds:6,start:{u:22},keys:t=>({z:true,q:true})});
+ const settled=log.filter(l=>l.t>=1.5&&l.t<=5.5);
+ assert.ok(settled.every(l=>isFinite(l.u)&&isFinite(l.v)),'no NaN');
+ const angles=settled.map(l=>deg(Math.atan2(l.v,l.u)));
+ const mean=angles.reduce((a,b)=>a+b,0)/angles.length;
+ const spread=Math.max(...angles)-Math.min(...angles);
+ assert.ok(mean>=78&&mean<=82,`drift angle should hover around 80°, got ${mean.toFixed(1)}°`);
+ assert.ok(spread<6,`the drift angle should stay stable, spread ${spread.toFixed(1)}°`);
+ const vEnd=Math.hypot(settled[settled.length-1].u,settled[settled.length-1].v)*3.6;
+ assert.ok(vEnd>70,`the drift must keep its speed, ended at ${vEnd.toFixed(0)} km/h`);
+ // Frein à main : même glisse à 80°.
+ const hb=run(sim,{seconds:5,start:{u:28},keys:t=>({z:true,' ':t>1,q:t>1})});
+ const hbAngles=hb.filter(l=>l.t>=1.5&&l.t<=4.5).map(l=>deg(Math.atan2(l.v,l.u)));
+ const hbMean=hbAngles.reduce((a,b)=>a+b,0)/hbAngles.length;
+ assert.ok(hbMean>=75,`handbrake drift should also reach ~80°, got ${hbMean.toFixed(1)}°`);
+ // Sans braquage ni frein, la voiture reste droite et ne glisse pas.
+ const straight=run(sim,{seconds:4,start:{u:30},keys:t=>({z:true})});
+ const last=straight[straight.length-1];
+ assert.ok(deg(Math.atan2(last.v,last.u))<2,'straight line stays straight');
+ // Changer de sens (droite) inverse le sens de la glisse.
+ const right=run(sim,{seconds:4,start:{u:22},keys:t=>({z:true,d:true})});
+ assert.ok(right[right.length-1].beta>0,'right turn drifts to the other side');
+});
+test('drift tuning stays wired in the page',()=>{
  const html=fs.readFileSync('index.html','utf8');
- assert.match(html,/const DRIFT=\{/);
- assert.match(html,/Aide au drift/);
- assert.match(html,/driveTorque=acc\?clamp\(2600\*\(1-speed\/85\),0,2600\)/);
- // Gaz + S : le freinage bascule sur l'essieu arrière, les roues avant gardent leur
- // adhérence pour le contre-braquage (sinon la voiture part en toupie).
- assert.match(html,/serviceBrake\?\(drift\?/);
- assert.match(html,/rearBrakeTorque=handbrake\?5200:\(drift\?/);
- // Freinage normal inchangé quand on ne drift pas.
- assert.match(html,/serviceBrake\?1750:0|serviceBrake\?\(drift\?\d+:1750\):0/);
+ assert.match(html,/const DRIFT=\{beta:1\.4,ramp:9,yaw:2\.1,thrust:11,top:34\}/);
+ assert.match(html,/Drift arcade/);
+ assert.match(html,/rearBrakeTorque=handbrake\?5200:serviceTorque/);
+ assert.match(html,/\/\/ Frein à main|handbrake/);
 });
 test('drift traces and smoke are laid on the road surface, not buried under the slab',()=>{
  const html=fs.readFileSync('index.html','utf8');
