@@ -310,6 +310,13 @@ input[type=range]:focus-visible{outline:1px solid var(--brass);outline-offset:5p
   <div class="row"><span class="k">R</span><span>atelier</span></div>
 </div>
 <div id="hud"><span id="spd">0</span><span id="unit">km/h</span></div>
+<div id="parkourHud"><b>RUN · PARKOUR</b><span id="runState">PRÊT</span><span id="checkpointLabel">CHECKPOINT 0 / 4</span><strong id="runClock">00:00.000</strong><small>F : dernier checkpoint · F ×2 : départ</small></div>
+<div id="finishToast" aria-live="polite"></div>
+<style>
+#parkourHud{position:fixed;z-index:4;right:22px;top:22px;min-width:220px;padding:14px 17px;border:1px solid rgba(238,201,145,.3);border-radius:12px;background:linear-gradient(145deg,rgba(25,21,17,.92),rgba(8,10,12,.88));color:#f3ecdf;font:11px ui-monospace,monospace;box-shadow:0 12px 32px #0006;display:grid;gap:7px}
+#parkourHud b{font:700 10px system-ui;letter-spacing:.19em;color:#e9b970}#runState{color:#a9c9ff;font:600 10px system-ui;letter-spacing:.12em}#checkpointLabel{color:#c4b8a4}#runClock{font-size:25px;font-variant-numeric:tabular-nums}#parkourHud small{color:#9f9585;font:10px system-ui}#finishToast{position:fixed;z-index:5;left:50%;top:18%;transform:translate(-50%,-10px);opacity:0;pointer-events:none;padding:18px 26px;border:1px solid #e9b970;border-radius:14px;background:#17130eef;color:#fff2d8;text-align:center;font:600 16px system-ui;transition:.25s}#finishToast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:600px){#parkourHud{right:10px;top:10px;min-width:185px;padding:10px}#parkourHud small{max-width:190px}}
+</style>
 <script src="vendor/three.min.js"></script>
 <script>
 const R=0.34,W=0.26,TRK=0.92;
@@ -527,10 +534,37 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;cons
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
 const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0};
+// Parcours de précision : ruban étroit, virages serrés et quatre plateformes en altitude.
+const coursePoints=[new THREE.Vector3(0,.14,2),new THREE.Vector3(18,.14,2),new THREE.Vector3(25,.65,2),new THREE.Vector3(30,1.25,-3),new THREE.Vector3(30,1.25,-17),new THREE.Vector3(25,1.8,-22),new THREE.Vector3(9,1.8,-22),new THREE.Vector3(4,2.45,-27),new THREE.Vector3(4,2.45,-43),new THREE.Vector3(9,3.1,-48),new THREE.Vector3(25,3.1,-48),new THREE.Vector3(30,3.8,-53),new THREE.Vector3(30,3.8,-68)];
+const courseCurve=new THREE.CatmullRomCurve3(coursePoints,false,'centripetal');
+const courseSamples=courseCurve.getPoints(520),courseLength=courseCurve.getLength();
+const courseMat=new THREE.MeshStandardMaterial({color:0x303943,roughness:.76,metalness:.18,side:THREE.DoubleSide});
+const positions=[],uvs=[],indices=[];
+for(let i=0;i<courseSamples.length;i++){const p=courseSamples[i],t=courseCurve.getTangent(i/(courseSamples.length-1)),side=new THREE.Vector3(-t.z,0,t.x).normalize();for(const w of [-1.65,1.65]){positions.push(p.x+side.x*w,p.y,p.z+side.z*w);uvs.push(w<0?0:1,i/12);}if(i<courseSamples.length-1){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}}
+const roadGeo=new THREE.BufferGeometry();roadGeo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));roadGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));roadGeo.setIndex(indices);roadGeo.computeVertexNormals();const road=new THREE.Mesh(roadGeo,courseMat);road.receiveShadow=true;scene.add(road);
+const edgeMat=new THREE.MeshStandardMaterial({color:0xe7ad5e,emissive:0x6c3510,emissiveIntensity:.55});
+for(const sideSign of [-1,1]){const pts=[];for(let i=0;i<courseSamples.length;i++){const p=courseSamples[i],t=courseCurve.getTangent(i/(courseSamples.length-1));pts.push(new THREE.Vector3(p.x-t.z*sideSign*1.56,p.y+.045,p.z+t.x*sideSign*1.56));}const line=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),500,.045,6,false),edgeMat);scene.add(line);}
+// Piliers sous les zones hautes.
+for(let i=42;i<courseSamples.length;i+=18){const p=courseSamples[i];if(p.y>.35){const h=p.y+.08,pillar=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,h,8),new THREE.MeshStandardMaterial({color:0x51575d,metalness:.45,roughness:.65}));pillar.position.set(p.x,-.1+h/2,p.z);pillar.castShadow=true;scene.add(pillar);}}
+const checkpoints=[.16,.36,.58,.79].map((t,i)=>({t,index:i+1,point:courseCurve.getPointAt(t)}));
+const gateMat=new THREE.MeshStandardMaterial({color:0x69e5b0,emissive:0x1b9c6b,emissiveIntensity:.8});
+checkpoints.forEach(cp=>{const g=new THREE.Mesh(new THREE.TorusGeometry(2.05,.11,10,36),gateMat);g.position.copy(cp.point);g.position.y+=.3;g.rotation.x=Math.PI/2;scene.add(g);cp.gate=g;});
+const startMark=new THREE.Mesh(new THREE.TorusGeometry(2.05,.12,10,36),new THREE.MeshStandardMaterial({color:0xf3c46e,emissive:0xa85b11,emissiveIntensity:.8}));startMark.position.copy(courseCurve.getPointAt(0));startMark.position.y+=.3;startMark.rotation.x=Math.PI/2;scene.add(startMark);
+const run={active:false,startedAt:0,elapsed:0,checkpoint:0,best:Number(localStorage.getItem('simdriveParkourBest')||0),ghost:[],ghostMesh:null,runGhost:[],fTap:0};
+const $runClock=document.getElementById('runClock'),$runState=document.getElementById('runState'),$cpLabel=document.getElementById('checkpointLabel'),$toast=document.getElementById('finishToast');
+function routeProgress(){let bestT=0,bestD=Infinity;for(let i=0;i<courseSamples.length;i+=2){const p=courseSamples[i],d=(p.x-st.x)**2+(p.z-st.z)**2;if(d<bestD){bestD=d;bestT=i/(courseSamples.length-1);}}return {t:bestT,d:Math.sqrt(bestD)};}
+function setRunStart(){st.x=coursePoints[0].x;st.z=coursePoints[0].z;st.th=0;st.u=st.v=st.r=0;run.checkpoint=0;run.active=true;run.startedAt=performance.now();run.runGhost=[];$runState.textContent='EN COURSE';$toast.classList.remove('show');}
+function respawn(){const t=run.checkpoint?checkpoints[run.checkpoint-1].t:0,p=courseCurve.getPointAt(t),tan=courseCurve.getTangentAt(t);st.x=p.x;st.z=p.z;st.th=Math.atan2(-tan.z,tan.x);st.u=st.v=st.r=0;}
+function showFinish(text){$toast.innerHTML=text;$toast.classList.add('show');setTimeout(()=>$toast.classList.remove('show'),4500);}
+function finishRun(){run.active=false;run.elapsed=performance.now()-run.startedAt;const isBest=!run.best||run.elapsed<run.best;if(isBest){run.best=run.elapsed;run.ghost=run.runGhost.slice();localStorage.setItem('simdriveParkourBest',String(run.best));localStorage.setItem('simdriveParkourGhost',JSON.stringify(run.ghost));}const fmt=n=>{const m=Math.floor(n/60000),s=Math.floor(n/1000)%60,ms=Math.floor(n%1000);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;};showFinish(`ARRIVÉE ! ${fmt(run.elapsed)}${isBest?'<br>🏆 NOUVEAU RECORD · fantôme enregistré':'<br>Record : '+fmt(run.best)}`);$runState.textContent=isBest?'NOUVEAU RECORD':'TERMINÉ';if(isBest)buildGhost();}
+function buildGhost(){if(run.ghostMesh)scene.remove(run.ghostMesh);if(!run.ghost.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(run.ghost.flatMap(p=>[p.x,p.y+.12,p.z]),3));const mesh=new THREE.Points(geo,new THREE.PointsMaterial({color:0x69e5ff,size:.95,transparent:true,opacity:.82,sizeAttenuation:true}));scene.add(mesh);run.ghostMesh=mesh;}
+if(run.best){run.ghost=JSON.parse(localStorage.getItem('simdriveParkourGhost')||'[]');buildGhost();}
+
 const wheelOmega=[0,0,0,0]; // rad/s, dans l'ordre AVG, AVD, ARG, ARD
 let axs=0,ays=0,drift=false,wsExtra=0,locked=false,inp={acc:0,brk:0};
 const keys={};
 addEventListener('keydown',e=>{
+ if((e.key==='f'||e.key==='F')&&!e.repeat){const now=performance.now();if(now-run.fTap<360){setRunStart();run.fTap=0;}else{run.fTap=now;setTimeout(()=>{if(performance.now()-run.fTap>=340){if(run.checkpoint){respawn();$runState.textContent='REPRISE · CP '+run.checkpoint;}else setRunStart();}},365);}e.preventDefault();return;}
  const tag=e.target&&e.target.tagName;
  if(tag==='INPUT'&&/^(text|search|number|email|password|url)$/i.test(e.target.type||''))return;
  // R ouvre / ferme l'atelier, comme le bouton du panneau.
@@ -723,7 +757,11 @@ function frame(t){
  const dt=Math.min((t-last)/1000,.05);last=t;
  for(let i=0;i<4;i++)step(dt/4);
  suspension(dt);effects(dt);
- car.position.set(st.x,0,st.z);car.rotation.y=st.th;
+ const route=routeProgress();const elevation=courseCurve.getPointAt(route.t).y;car.position.set(st.x,elevation,st.z);car.rotation.y=st.th;
+ if(route.d<2.45&&route.t<.035&&!run.active&&run.checkpoint===0)setRunStart();
+ if(run.active){run.elapsed=t-run.startedAt;const m=Math.floor(run.elapsed/60000),sec=Math.floor(run.elapsed/1000)%60,ms=Math.floor(run.elapsed%1000);$runClock.textContent=`${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;run.runGhost.push({x:st.x,y:elevation,z:st.z});if(run.runGhost.length>2200)run.runGhost.shift();if(run.checkpoint<4&&route.t>checkpoints[run.checkpoint].t-.015&&route.d<2.8){run.checkpoint++;$cpLabel.textContent=`CHECKPOINT ${run.checkpoint} / 4`;checkpoints[run.checkpoint-1].gate.material=new THREE.MeshStandardMaterial({color:0xf2c46e,emissive:0x9c5b19,emissiveIntensity:1});}if(run.checkpoint===4&&route.t>.94&&route.d<2.8)finishRun();if(route.d>5.5){respawn();$runState.textContent='HORS PISTE · RETOUR CP';}}
+ if(run.ghostMesh&&run.ghost.length){const idx=Math.min(run.ghost.length-1,Math.floor(run.elapsed/40));const gp=run.ghost[idx];if(gp)run.ghostMesh.position.set(st.x-gp.x,elevation-gp.y,st.z-gp.z);}
+ $cpLabel.textContent=`CHECKPOINT ${run.checkpoint} / 4`;
  fAng+=((wheelOmega[0]+wheelOmega[1])*.5)*dt;rAng+=((wheelOmega[2]+wheelOmega[3])*.5)*dt;
  wheels[0].steer.rotation.y=wheels[1].steer.rotation.y=st.steer;
  wheels[0].spin.rotation.z=wheels[1].spin.rotation.z=-fAng;
@@ -747,8 +785,8 @@ function frame(t){
  camera.position.x+=(tx-camera.position.x)*Math.min(1,12*dt);
  camera.position.z+=(tz-camera.position.z)*Math.min(1,12*dt);
  const fk=speedFx();
- camera.position.y=2.9+sp*.01+camPitch+(Math.random()-.5)*.05*fk;
- camera.lookAt(st.x+Math.cos(camAng)*2.5*Math.cos(camYaw),1,st.z-Math.sin(camAng)*2.5*Math.cos(camYaw));
+ camera.position.y=2.9+elevation+sp*.01+camPitch+(Math.random()-.5)*.05*fk;
+ camera.lookAt(st.x+Math.cos(camAng)*2.5*Math.cos(camYaw),1+elevation,st.z-Math.sin(camAng)*2.5*Math.cos(camYaw));
  camera.rotation.z+=(Math.random()-.5)*.012*fk;
  camera.fov=62+Math.min(sp,90)*.55;camera.updateProjectionMatrix();
  spdEl.textContent=Math.round(sp*3.6);

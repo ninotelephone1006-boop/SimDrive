@@ -2,6 +2,10 @@
 
 Atelier de conduite et de personnalisation 3D dans le navigateur, sans compilation. Lancez `npm start` puis ouvrez `index.html` ou `main.html` (les deux pages sont identiques). Three.js est distribué dans `vendor/`, avec sa licence : aucun CDN n'est nécessaire.
 
+## Parkour chronométré
+
+Un parcours aérien étroit avec virages serrés, quatre checkpoints lumineux, chrono et retour automatique sur la piste. Passez la ligne de départ pour lancer un run ; **F** (appui simple) ramène au dernier checkpoint, **F deux fois rapidement** recommence au départ. Le meilleur temps et sa trace fantôme sont conservés dans le navigateur.
+
 ## Atelier de stickers
 
 - La scène conserve une grande baseplate et une voiture personnalisable ; le trafic et le réseau routier ont été retirés.
@@ -19,6 +23,7 @@ Atelier de conduite et de personnalisation 3D dans le navigateur, sans compilati
 | `S` | Freiner |
 | `Q` / `D` | Tourner à gauche / à droite |
 | `Espace` | Frein à main |
+| `F` | Dernier checkpoint (deux appuis rapides : recommencer) |
 | Flèches / glisser souris | Orbiter autour de la voiture |
 
 ## Textures de la voiture
