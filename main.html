@@ -321,6 +321,8 @@ input[type=range]:focus-visible{outline:1px solid var(--brass);outline-offset:5p
 <script>
 const R=0.34,W=0.26,TRK=0.92;
 const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.domElement.tabIndex=0;
+renderer.domElement.setAttribute('aria-label','Simulation de conduite : Z accélérer, Q et D tourner, Espace frein à main');
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
@@ -434,7 +436,9 @@ function setMenu(open){
  menuReopen.hidden=open;
  menuReopen.setAttribute('aria-expanded',String(!open));
  if(open){menuToggle.focus({preventScroll:true});}
- else{menuReopen.focus({preventScroll:true});}
+ // Ne pas laisser le bouton « Atelier » reprendre le focus : Espace est le frein à main
+ // et ne doit jamais déclencher sa réouverture par activation clavier native.
+ else{renderer.domElement.focus({preventScroll:true});}
 }
 menuToggle.addEventListener('click',()=>setMenu(false));
 menuReopen.addEventListener('click',()=>setMenu(true));
@@ -720,6 +724,9 @@ addEventListener('keydown',e=>{
  if((e.key==='f'||e.key==='F')&&!e.repeat){const now=performance.now();clearTimeout(run.fTimer);if(now-run.fTap<360){run.fTap=-1e9;restartRun();}else{run.fTap=now;run.fTimer=setTimeout(()=>{if(run.checkpoint){respawn();$runState.textContent='REPRISE · CP '+run.checkpoint;}else restartRun();},350);}e.preventDefault();return;}
  const tag=e.target&&e.target.tagName;
  if(tag==='INPUT'&&/^(text|search|number|email|password|url)$/i.test(e.target.type||''))return;
+ // Espace est toujours le frein à main en jeu. Empêcher l'activation native des boutons
+ // (notamment « Atelier » qui pourrait sinon se rouvrir lorsque le bouton a le focus).
+ if(e.key===' '){e.preventDefault();keys[' ']=true;return;}
  // R ouvre / ferme l'atelier, comme le bouton du panneau.
  if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setMenu(!menuOpen);return;}
  // Les contrôles du panneau gardent leur clavier natif pour les flèches et la validation,
