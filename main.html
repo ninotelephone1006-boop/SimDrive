@@ -538,10 +538,9 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;cons
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
 const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0,bd:0};
-// Réglages du drift assisté : angle visé (rad ≈ 43°), gain proportionnel, amortissement, rampe d'entrée,
-// adhérence arrière en drift. L'angle visé s'éteint à basse vitesse et l'adhérence arrière se recouvre
-// dès que le dérapage dépasse la cible : le drift reste spectaculaire sans jamais partir en toupie.
-const DRIFT={beta:.75,kp:1,kd:1.4,ramp:5,muRear:.7};
+// Réglages du drift arcade : angle visé (beta ≈ 80°), rampe d'entrée, vitesse de rotation du cap,
+// poussée moteur qui entretient la glisse et vitesse de croisière du drift (m/s).
+const DRIFT={beta:1.4,ramp:9,yaw:2.1,thrust:11,top:34};
 // ---------- Circuit large façon « poly track » ----------
 // Ruban de 19 m généré par arcs et lignes droites : de longues pointes de vitesse, des virages
 // rapides et deux épingles assez larges pour dériver. Vibreurs rouge/blanc, rebords, piliers.
@@ -754,24 +753,18 @@ function step(dt){
  const inpSteer=(lt?1:0)-(rt?1:0);
  const maxS=.62/(1+Math.pow(Math.abs(st.u)/30,1.6));
  let targetSteer=inpSteer*maxS,steerRate=targetSteer?8:10;
- // Aide au drift : contre-braquage automatique. En drift (gaz + frein, ou frein à main) la direction
- // vise un angle de dérapage proportionnel à l'entrée (≈ 43° à fond) au lieu de faire partir la voiture en toupie.
- // Hors drift, la même aide rattrape seulement les grosses glissades involontaires (au-delà de ~15°)
- // : sous ce seuil elle laisse le conducteur braquer librement pour prendre les virages.
- const intent=handbrake||drift,beta=Math.atan2(st.v,st.u);
- if(st.u<=5)st.bd=0;
- if(st.u>5){
-  // Angle visé plein au-dessus de ~47 km/h ; sous ~15 km/h la cible se referme pour
-  // ressortir le drift proprement au lieu de laisser la voiture pivoter à basse vitesse.
-  const mag=DRIFT.beta*clamp((st.u-4)/9,0,1);
-  const w=intent?1:clamp((Math.abs(beta)-.26)/.3,0,1);
-  if(w>0){
-   st.bd+=((intent?-inpSteer*mag:0)-st.bd)*Math.min(1,DRIFT.ramp*dt);
-   const ideal=Math.atan2(st.v+st.r*A,st.u),betaDot=(ays-st.r*st.u)/Math.max(st.u,5);
-   const assisted=clamp(ideal+DRIFT.kp*(beta-st.bd)+DRIFT.kd*betaDot,-.62,.62);
-   targetSteer=targetSteer*(1-w)+assisted*w;steerRate=22;
-  }else st.bd=0;
- }
+ // Drift : on roule assez vite et on braque (gaz tenu, frein à main ou frein S), la voiture part en
+ // glisse et se cale sur l'angle voulu (≈ 80°). Pendant la glisse, c'est le mode arcade du bas de step()
+ // qui pilote la dynamique : les pneus seuls plafonnent vers 35°, loin de ce que le joueur veut.
+ const spd0=Math.hypot(st.u,st.v);
+ // Déclenchement : frein à main, gaz + frein S, ou braquage franc à vitesse soutenue (le joueur
+ // « jette » la voiture en glisse). Un simple virage au gaz reste un virage normal.
+ const intent=spd0>9&&(handbrake||drift||(acc&&Math.abs(inpSteer)>.5&&spd0>20));
+ if(intent){
+  const goal=-Math.sign(inpSteer||st.r||1)*DRIFT.beta*clamp((spd0-4)/9,0,1);
+  st.bd+=(goal-st.bd)*Math.min(1,DRIFT.ramp*dt);
+ }else st.bd*=(1-Math.min(1,9*dt));
+ if(intent||Math.abs(st.bd)>.04){targetSteer=Math.sign(st.bd)*.42;steerRate=12;}
  st.steer+=(targetSteer-st.steer)*Math.min(1,steerRate*dt);
  const speed=Math.abs(st.u);
  const steerSign=st.u<-.5?-1:1;
@@ -783,16 +776,15 @@ function step(dt){
  const frontLoad=Math.max(1200,axleLoads[0]/2),rearLoad=Math.max(1200,axleLoads[1]/2);
  // En drift, l'adhérence arrière se recouvre quand le dérapage dépasse la cible : c'est ce qui
  // arrête la toupie à grande vitesse tout en laissant le drift se déployer à fond.
- const over=Math.max(0,Math.abs(beta)-Math.abs(st.bd)-.08);
- const muFront=1.25,muRear=intent?Math.min(1.38,DRIFT.muRear+over*3.5):1.38;
+ const muFront=1.25,muRear=1.38;
  let totalFx=0,totalFy=0,totalMz=0;
  const inertiaWheel=1.15;
  const driveTorque=acc?clamp(2600*(1-speed/85),0,2600):0; // couple moteur par roue arrière
  // En drift (gaz + frein S), le freinage bascule sur l'essieu arrière : les roues avant
  // gardent toute leur adhérence latérale pour le contre-braquage, sinon elles se bloquent,
  // la direction ne produit plus aucun effort et la voiture part en toupie.
- const serviceTorque=serviceBrake?(drift?350:1750):0;
- const rearBrakeTorque=handbrake?5200:(drift?1500:serviceTorque);
+ const serviceTorque=serviceBrake?1750:0;
+ const rearBrakeTorque=handbrake?5200:serviceTorque;
  for(let i=0;i<4;i++){
   const front=i<2, x=front?A:-B, y=(i%2===0?-TRK:TRK);
   const delta=front?steering:0, load=front?frontLoad:rearLoad, mu=front?muFront:muRear;
@@ -828,10 +820,27 @@ function step(dt){
  totalFx-=.5*st.u*Math.abs(st.u)+180*Math.tanh(st.u*4);
  totalFy-=.75*st.v*Math.abs(st.v);
  const ax=totalFx/M,ay=totalFy/M;
- // Amortissement de lacet : normal en conduite, renforcé à basse vitesse où un drift trop
- // tendu pourrait finir en pirouette une fois la vitesse de glisse épuisée.
- const yawAcc=(totalMz-(700+900*clamp((18-st.u)/10,0,1))*st.r)/IZ;
+ // ---------- Drift arcade ----------
+ // Pendant la glisse, la dynamique est pilotée directement : la vitesse totale est conservée et
+ // orientée à l'angle de dérapage voulu (st.bd) par rapport au cap, tandis que le cap tourne avec la
+ // direction. On tient ainsi un drift à 80° que le modèle de pneus seul ne peut pas produire, sans
+ // toupie ni effondrement de la vitesse.
+ let yawAcc=(totalMz-(700+900*clamp((18-st.u)/10,0,1))*st.r)/IZ;
  const oldU=st.u;
+ if((intent||Math.abs(st.bd)>.04)&&Math.hypot(st.u,st.v)>6){
+  const sp=Math.hypot(st.u,st.v);
+  // le cap tourne avec la direction ; il s'arrête dès qu'on relâche
+  const rT=clamp((intent?inpSteer:0)*DRIFT.yaw*clamp(sp/16,.35,1.3),-2.6,2.6);
+  st.r+=(rT-st.r)*Math.min(1,6*dt);st.th+=st.r*dt;
+  // vitesse : poussée moteur pendant la glisse, frein moteur à la sortie
+  const spd=clamp(sp+(intent?DRIFT.thrust*clamp(1-sp/DRIFT.top,0,1)*dt:-3*dt),0,52);
+  st.u=Math.cos(st.bd)*spd;st.v=Math.sin(st.bd)*spd;
+  st.x+=(st.u*Math.cos(st.th)-st.v*Math.sin(st.th))*dt;
+  st.z+=(-st.u*Math.sin(st.th)-st.v*Math.cos(st.th))*dt;
+  axs+=(0-axs)*Math.min(1,12*dt);ays+=(0-ays)*Math.min(1,12*dt);
+  locked=handbrake&&!acc;wsExtra=Math.abs(st.v);
+  return;
+ }
  axs+=(ax-axs)*Math.min(1,12*dt);ays+=(ay-ays)*Math.min(1,12*dt);
  st.u+=(ax+st.r*st.v)*dt;st.v+=(ay-st.r*st.u)*dt;st.r+=yawAcc*dt;
  // Un frein ne doit pas transformer la voiture en marche arrière faute de rapport engagé.
