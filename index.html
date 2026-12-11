@@ -772,8 +772,11 @@ function step(dt){
  let totalFx=0,totalFy=0,totalMz=0;
  const inertiaWheel=1.15;
  const driveTorque=acc?clamp(2600*(1-speed/85),0,2600):0; // couple moteur par roue arrière
- const serviceTorque=serviceBrake?1750:0;
- const rearBrakeTorque=handbrake?5200:serviceTorque;
+ // En drift (gaz + frein S), le freinage bascule sur l'essieu arrière : les roues avant
+ // gardent toute leur adhérence latérale pour le contre-braquage, sinon elles se bloquent,
+ // la direction ne produit plus aucun effort et la voiture part en toupie.
+ const serviceTorque=serviceBrake?(drift?350:1750):0;
+ const rearBrakeTorque=handbrake?5200:(drift?4200:serviceTorque);
  for(let i=0;i<4;i++){
   const front=i<2, x=front?A:-B, y=(i%2===0?-TRK:TRK);
   const delta=front?steering:0, load=front?frontLoad:rearLoad, mu=front?muFront:muRear;
@@ -850,16 +853,21 @@ const sk=new THREE.InstancedMesh(new THREE.PlaneGeometry(.26,.7).rotateX(-Math.P
 sk.frustumCulled=false;dm.scale.set(0,0,0);dm.updateMatrix();
 for(let i=0;i<SK;i++)sk.setMatrixAt(i,dm.matrix);scene.add(sk);
 let ski=0;const lastSk=[[1e9,0],[1e9,0]];
-function addSkid(x,z,ang){dm.position.set(x,.015,z);dm.rotation.set(0,ang,0);dm.scale.set(1,1,1);dm.updateMatrix();sk.setMatrixAt(ski,dm.matrix);ski=(ski+1)%SK;sk.instanceMatrix.needsUpdate=true;}
+// y = hauteur réelle de la dalle sous la roue : la piste est en relief, une trace à y≈0
+// serait enterrée sous l'asphalte et le drift ne marquerait plus la route.
+function addSkid(x,z,ang,y){dm.position.set(x,y+.02,z);dm.rotation.set(0,ang,0);dm.scale.set(1,1,1);dm.updateMatrix();sk.setMatrixAt(ski,dm.matrix);ski=(ski+1)%SK;sk.instanceMatrix.needsUpdate=true;}
 const smTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 const puffs=[];for(let i=0;i<70;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smTex,transparent:true,depthWrite:false,opacity:0,color:0xe8e8e8}));s.visible=false;s.userData={age:0,life:1,vx:0,vz:0};scene.add(s);puffs.push(s);}
 let pi=0;
-function puff(x,z,vx,vz){const s=puffs[pi=(pi+1)%puffs.length];s.position.set(x,.25,z);s.userData={age:0,life:1.1+Math.random()*.5,vx:vx*.3+(Math.random()-.5)*1.2,vz:vz*.3+(Math.random()-.5)*1.2};s.visible=true;}
+function puff(x,z,y,vx,vz){const s=puffs[pi=(pi+1)%puffs.length];s.position.set(x,y+.12,z);s.userData={age:0,life:1.1+Math.random()*.5,vx:vx*.3+(Math.random()-.5)*1.2,vz:vz*.3+(Math.random()-.5)*1.2};s.visible=true;}
 
 function effects(dt){
  const c=Math.cos(st.th),s=Math.sin(st.th);
  const slipR=Math.abs(st.v-B*st.r);
  const skidding=(slipR>2.5||wsExtra>4||(locked&&Math.abs(st.u)>3))&&Math.abs(st.u)>1.5||(wsExtra>4);
+ // Hauteur de la piste sous l'essieu arrière : le relief suit elevAt, les effets de drift
+ // doivent poser traces et fumée sur l'asphalte et non à une altitude fixe de y≈0.
+ const rc=cs[route.idx],roadY=rc.y+rc.slope*clamp(route.s-rc.s-1.3,-STEP,STEP);
  [-1,1].forEach((side,k)=>{
   const lx=-1.3,ly=-side*TRK; // ly : gauche positif
   const wx=st.x+lx*c+ly*-s,wz=st.z+lx*-s+ly*-c;
@@ -867,8 +875,8 @@ function effects(dt){
   const vx=ub*c-vb*s,vz=-ub*s-vb*c;
   if(skidding){
    const d=Math.hypot(wx-lastSk[k][0],wz-lastSk[k][1]);
-   if(d>.45){addSkid(wx,wz,Math.atan2(vx,vz)||0);lastSk[k]=[wx,wz];}
-   if(Math.random()<dt*28)puff(wx,wz,vx,vz);
+   if(d>.45){addSkid(wx,wz,Math.atan2(vx,vz)||0,roadY);lastSk[k]=[wx,wz];}
+   if(Math.random()<dt*28)puff(wx,wz,roadY,vx,vz);
   }else lastSk[k]=[1e9,0];
  });
  for(const p of puffs){if(!p.visible)continue;const d=p.userData;d.age+=dt;const q=d.age/d.life;
@@ -929,8 +937,11 @@ function frame(t){
  requestAnimationFrame(frame);
  const dt=Math.min((t-last)/1000,.05);last=t;
  for(let i=0;i<4;i++)step(dt/4);
- suspension(dt);effects(dt);
- const rt=routeProgress();const elevation=rt.y;car.position.set(st.x,elevation,st.z);car.rotation.y=st.th;
+ suspension(dt);
+ // routeProgress avant effects : traces et fumée lisent la hauteur de la dalle courante.
+ const rt=routeProgress();const elevation=rt.y;
+ effects(dt);
+ car.position.set(st.x,elevation,st.z);car.rotation.y=st.th;
  if(rt.d>OFF){respawn();$runState.textContent=run.active?'HORS PISTE · RETOUR CP':'HORS PISTE';}
  else{
   if(run.armed&&!run.active&&rt.s>=START_S&&rt.s<START_S+40&&rt.d<EDGE)startRun(t);
