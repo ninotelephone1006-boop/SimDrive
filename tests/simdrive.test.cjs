@@ -61,6 +61,13 @@ test('R opens and closes the studio, and decals stay glued to their panel',()=>{
  assert.match(html,/function disposeDecal\(decal\)/);
  assert.doesNotMatch(html,/keys\.q\|\|keys\.a/);
 });
+test('Space stays a handbrake and cannot reopen the studio via focused-button activation',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ assert.match(html,/if\(e\.key===' '\)\{e\.preventDefault\(\);keys\[' '\]=true;return;\}/);
+ assert.match(html,/else\{renderer\.domElement\.focus\(\{preventScroll:true\}\);\}/);
+ assert.match(html,/renderer\.domElement\.tabIndex=0/);
+ assert.match(html,/handbrake=!!keys\[' '\]/);
+});
 test('the circuit is a wide poly-track ribbon built from arcs and straights',()=>{
  const html=fs.readFileSync('index.html','utf8');
  const hw=Number(html.match(/const HW=([\d.]+)/)[1]);
