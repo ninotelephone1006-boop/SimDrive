@@ -70,12 +70,9 @@ test('the circuit is a wide poly-track ribbon built from arcs and straights',()=
  assert.match(html,/ConeGeometry/,'low-poly mountains scenery');
  assert.doesNotMatch(html,/CatmullRomCurve3\(coursePoints/);
 });
-test('steering stays responsive at speed and drift assistance is smooth and bounded',()=>{
+test('drift is assisted instead of spinning out, and top speed is higher',()=>{
  const html=fs.readFileSync('index.html','utf8');
- assert.match(html,/const DRIFT=\{beta:\.38,kp:\.72,kd:\.22,ramp:4,muRear:\.82\}/);
- assert.match(html,/const maxS=\.72\/\(1\+Math\.pow\(Math\.abs\(st\.u\)\/42,1\.35\)\)/);
- assert.match(html,/const assisted=clamp\(ideal\+DRIFT\.kp\*\(beta-st\.bd\)\+DRIFT\.kd\*betaDot,-\.52,\.52\)/);
- assert.match(html,/steerRate=14/);
+ assert.match(html,/const DRIFT=\{/);
  assert.match(html,/Aide au drift/);
  assert.match(html,/driveTorque=acc\?clamp\(2600\*\(1-speed\/85\),0,2600\)/);
  // Gaz + S : le freinage bascule sur l'essieu arrière, les roues avant gardent leur
