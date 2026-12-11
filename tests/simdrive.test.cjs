@@ -75,6 +75,28 @@ test('drift is assisted instead of spinning out, and top speed is higher',()=>{
  assert.match(html,/const DRIFT=\{/);
  assert.match(html,/Aide au drift/);
  assert.match(html,/driveTorque=acc\?clamp\(2600\*\(1-speed\/85\),0,2600\)/);
+ // Gaz + S : le freinage bascule sur l'essieu arrière, les roues avant gardent leur
+ // adhérence pour le contre-braquage (sinon la voiture part en toupie).
+ assert.match(html,/serviceBrake\?\(drift\?/);
+ assert.match(html,/rearBrakeTorque=handbrake\?5200:\(drift\?/);
+ // Freinage normal inchangé quand on ne drift pas.
+ assert.match(html,/serviceBrake\?1750:0|serviceBrake\?\(drift\?\d+:1750\):0/);
+});
+test('drift traces and smoke are laid on the road surface, not buried under the slab',()=>{
+ const html=fs.readFileSync('index.html','utf8');
+ // La piste est en relief (elevAt) : les effets doivent suivre la hauteur réelle de l'asphalte.
+ assert.match(html,/function addSkid\(x,z,ang,y\)/);
+ assert.match(html,/function puff\(x,z,y,vx,vz\)/);
+ assert.match(html,/const rc=cs\[route\.idx\],roadY=rc\.y\+rc\.slope\*clamp\(route\.s-rc\.s-1\.3,-STEP,STEP\)/);
+ assert.match(html,/addSkid\(wx,wz,Math\.atan2\(vx,vz\)\|\|0,roadY\)/);
+ assert.match(html,/puff\(wx,wz,roadY,vx,vz\)/);
+ // Plus de hauteur fixe à y≈0 : sous la dalle, le drift ne marquait plus la route.
+ assert.doesNotMatch(html,/dm\.position\.set\(x,\.015,z\)/);
+ assert.doesNotMatch(html,/s\.position\.set\(x,\.25,z\)/);
+ // La hauteur doit être calculée avant l'appel à effects dans la boucle de rendu.
+ const frame=html.slice(html.indexOf('function frame(t){'));
+ const rp=frame.indexOf('routeProgress()'),fx=frame.indexOf('effects(dt)');
+ assert.ok(rp>=0&&fx>rp,'routeProgress() must run before effects(dt) in frame()');
 });
 test('the ghost replays the full car state with the player paint at 70 % opacity when close',()=>{
  const html=fs.readFileSync('index.html','utf8');
