@@ -256,8 +256,8 @@ input[type=range]:focus-visible{outline:1px solid var(--brass);outline-offset:5p
       <span class="brand-mark" aria-hidden="true">S</span>
       <span class="brand-copy"><b>SIMDRIVE</b><small>Atelier de personnalisation</small></span>
     </div>
-    <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="true" aria-controls="studioBody" aria-label="Fermer le menu (touche A)" title="Fermer le menu — A">
-      <span class="keycap" aria-hidden="true">A</span>
+    <button id="menuToggle" class="menu-toggle" type="button" aria-expanded="true" aria-controls="studioBody" aria-label="Fermer le menu (touche R)" title="Fermer le menu — R">
+      <span class="keycap" aria-hidden="true">R</span>
       <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
     </button>
   </header>
@@ -300,14 +300,14 @@ input[type=range]:focus-visible{outline:1px solid var(--brass);outline-offset:5p
   </div>
 </aside>
 <button id="menuReopen" class="menu-reopen" type="button" aria-expanded="false" aria-controls="studio" hidden>
-  <span class="keycap" aria-hidden="true">A</span><span>Atelier</span>
+  <span class="keycap" aria-hidden="true">R</span><span>Atelier</span>
 </button>
 <div id="help">
   <strong>APERÇU 3D</strong>
   <div class="row"><span class="k">Glisser</span><span>orbiter</span></div>
   <div class="row"><span class="k">Z</span><span class="k">S</span><span>gaz · frein</span></div>
   <div class="row"><span class="k">Q</span><span class="k">D</span><span>diriger</span></div>
-  <div class="row"><span class="k">A</span><span>atelier</span></div>
+  <div class="row"><span class="k">R</span><span>atelier</span></div>
 </div>
 <div id="hud"><span id="spd">0</span><span id="unit">km/h</span></div>
 <script src="vendor/three.min.js"></script>
@@ -415,7 +415,7 @@ function makeWheel(){
 }
 const wheels=WP.map(w=>{const k=makeWheel();k.steer.position.set(w[0],R,w[1]);car.add(k.steer);return k;});
 
-// ---------- Menu : la touche A ouvre et ferme l'atelier ----------
+// ---------- Menu : la touche R ouvre et ferme l'atelier ----------
 const studio=document.getElementById('studio'),menuToggle=document.getElementById('menuToggle'),menuReopen=document.getElementById('menuReopen');
 let menuOpen=true;
 function setMenu(open){
@@ -533,8 +533,8 @@ const keys={};
 addEventListener('keydown',e=>{
  const tag=e.target&&e.target.tagName;
  if(tag==='INPUT'&&/^(text|search|number|email|password|url)$/i.test(e.target.type||''))return;
- // A ouvre / ferme l'atelier, comme le bouton du panneau.
- if((e.key==='a'||e.key==='A')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setMenu(!menuOpen);return;}
+ // R ouvre / ferme l'atelier, comme le bouton du panneau.
+ if((e.key==='r'||e.key==='R')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setMenu(!menuOpen);return;}
  // Les contrôles du panneau gardent leur clavier natif pour les flèches et la validation,
  // mais Z/S/Q/D continuent de piloter la voiture même après un clic dans l'atelier.
  if(e.target&&e.target.closest&&e.target.closest('button,input,label,a,select,textarea')){
