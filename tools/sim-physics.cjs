@@ -31,7 +31,11 @@ function makeSim(html,src){
 // Lance une session : setKeys à mi-parcours pour changer les entrées, mesures renvoyées.
 function run(sim,{seconds=6,dt=1/60,keys=()=>({}),start={}}={}){
   const {st,step}=sim;sim.resetState();
+<<<<<<< HEAD
   Object.assign(st,{x:0,z:0,th:0,u:0,v:0,r:0,steer:0,sin:0,slip:0},start);
+=======
+  Object.assign(st,{x:0,z:0,th:0,u:0,v:0,r:0,steer:0,bd:0},start);
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
   for(const k of Object.keys(sim.keys))delete sim.keys[k];
   const log=[];
   const steps=Math.round(seconds/dt);
@@ -40,7 +44,11 @@ function run(sim,{seconds=6,dt=1/60,keys=()=>({}),start={}}={}){
     for(const k of Object.keys(sim.keys))delete sim.keys[k];
     Object.assign(sim.keys,keys(t,st));
     step(dt);
+<<<<<<< HEAD
     log.push({t,u:st.u,v:st.v,r:st.r,steer:st.steer,bd:st.slip,beta:Math.atan2(st.v,Math.abs(st.u)>.2?st.u:1)});
+=======
+    log.push({t,u:st.u,v:st.v,r:st.r,steer:st.steer,bd:st.bd,beta:Math.atan2(st.v,Math.abs(st.u)>.2?st.u:1)});
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
   }
   return log;
 }

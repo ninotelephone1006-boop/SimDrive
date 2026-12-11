@@ -8,7 +8,11 @@ Un circuit large façon « poly track » : ruban de 19 m, longues lignes droites
 
 - **F** (appui simple) : retour au dernier checkpoint. **F deux fois rapidement** : retour avant la ligne de départ.
 - **Fantôme** : le meilleur temps est conservé dans le navigateur avec un enregistrement complet de la voiture (position, cap, braquage, roues, suspension, feux de frein). Il est rejoué à l'identique avec votre peinture et vos stickers, à 70 % d'opacité quand vous êtes près de lui (un peu plus marqué de loin ; constantes `GHOST_NEAR` / `GHOST_FAR`).
+<<<<<<< HEAD
 - **Conduite** : modèle arcade façon Poly Track (fonction `step()`, réglages dans l'objet `DRIFT`). Adhérence forte et direction vive en virage normal ; la glisse s'engage avec le frein à main (`Espace`), gaz + frein (`S`), ou gaz + braquage franc à grande vitesse. En glisse, un contre-braquage assisté tient l'angle (≈ 30–40°) sans toupie, la vitesse est conservée, et la voiture se redresse dès qu'on relâche. Traces de pneus et fumée suivent le relief de la dalle.
+=======
+- **Drift** : gaz + frein (`S` ou `Espace`) engage le drift ; un contre-braquage assisté tient le dérapage (≈ 29° maximum) au lieu de partir en toupie. Gauche/droite règlent le sens et l'angle, relâcher la direction redresse. Réglages dans l'objet `DRIFT`. Avec `S`, le freinage se reporte sur l'essieu arrière pour que les roues avant gardent le guidage ; traces de pneus et fumée suivent le relief de la dalle et marquent la route y compris sur les sections en altitude.
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
 - Vitesse de pointe ≈ 245 km/h.
 
 ## Atelier de stickers

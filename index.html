@@ -537,12 +537,19 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!placeMode)return;cons
 
 // ---------- Physique : propulsion par couple moteur et réaction des pneus ----------
 const M=1250,A=1.3,B=1.3,L=A+B,IZ=1900,H=.5,G=9.81,CA=60000;
+<<<<<<< HEAD
 const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0,sin:0,slip:0};
 // Conduite arcade façon Poly Track : adhérence forte, direction vive, et une glisse qui s'engage
 // (frein à main, gaz + frein, ou gaz + braquage franc) puis se tient grâce à un contre-braquage assisté.
 // grip / gripSlide : vitesse d'extinction du dérapage (1/s) ; yaw : vitesse de lacet max (rad/s) ;
 // assist : force du contre-braquage ; power / vmax / brake / drag : moteur, vitesse limite, freins, traînée.
 const DRIFT={grip:13,gripSlide:1.4,yaw:2.3,yawDrift:.5,latAcc:22,latDrift:.7,keep:.96,keepSlide:.62,yawRate:11,assist:1.3,steerIn:9,steerOut:13,minSpeed:16,slipIn:9,slipOut:3.2,power:10.5,vmax:76,brake:21,drag:.0004};
+=======
+const st={x:0,z:2,th:0,u:0,v:0,r:0,steer:0,bd:0};
+// Réglages du drift arcade : angle visé (beta ≈ 80°), rampe d'entrée, vitesse de rotation du cap,
+// poussée moteur qui entretient la glisse et vitesse de croisière du drift (m/s).
+const DRIFT={beta:1.4,ramp:9,yaw:2.1,thrust:11,top:34};
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
 // ---------- Circuit large façon « poly track » ----------
 // Ruban de 19 m généré par arcs et lignes droites : de longues pointes de vitesse, des virages
 // rapides et deux épingles assez larges pour dériver. Vibreurs rouge/blanc, rebords, piliers.
@@ -750,6 +757,7 @@ function step(dt){
  const brk=serviceBrake||handbrake;
  inp={acc,brk};
  drift=acc&&brk;
+<<<<<<< HEAD
  const inpSteer=(keys.q?1:0)-(keys.d?1:0);
  // Direction lissée : réponse vive à l'entrée, retour franc au centre.
  st.sin+=(inpSteer-st.sin)*Math.min(1,(inpSteer?DRIFT.steerIn:DRIFT.steerOut)*dt);
@@ -763,6 +771,106 @@ function step(dt){
  if(sp>8){
   if(handbrake||(acc&&serviceBrake))slipT=1;
   else if(acc&&Math.abs(st.sin)>.55)slipT=clamp((sp-DRIFT.minSpeed)/14,0,1)*clamp((Math.abs(st.sin)-.55)/.35,0,1)*.8;
+=======
+ // Direction : débattement réduit avec la vitesse, mais assez large pour tenir de grands rayons à 130 km/h et plus.
+ const inpSteer=(lt?1:0)-(rt?1:0);
+ const maxS=.62/(1+Math.pow(Math.abs(st.u)/30,1.6));
+ let targetSteer=inpSteer*maxS,steerRate=targetSteer?8:10;
+ // Drift : on roule assez vite et on braque (gaz tenu, frein à main ou frein S), la voiture part en
+ // glisse et se cale sur l'angle voulu (≈ 80°). Pendant la glisse, c'est le mode arcade du bas de step()
+ // qui pilote la dynamique : les pneus seuls plafonnent vers 35°, loin de ce que le joueur veut.
+ const spd0=Math.hypot(st.u,st.v);
+ // Déclenchement : frein à main, gaz + frein S, ou braquage franc à vitesse soutenue (le joueur
+ // « jette » la voiture en glisse). Un simple virage au gaz reste un virage normal.
+ const intent=spd0>9&&(handbrake||drift||(acc&&Math.abs(inpSteer)>.5&&spd0>20));
+ if(intent){
+  const goal=-Math.sign(inpSteer||st.r||1)*DRIFT.beta*clamp((spd0-4)/9,0,1);
+  st.bd+=(goal-st.bd)*Math.min(1,DRIFT.ramp*dt);
+ }else st.bd*=(1-Math.min(1,9*dt));
+ if(intent||Math.abs(st.bd)>.04){targetSteer=Math.sign(st.bd)*.42;steerRate=12;}
+ st.steer+=(targetSteer-st.steer)*Math.min(1,steerRate*dt);
+ const speed=Math.abs(st.u);
+ const steerSign=st.u<-.5?-1:1;
+ const steering=st.steer*steerSign;
+ // Transfert longitudinal de charge : l'accélération vient uniquement des forces de contact.
+ const staticFront=M*G*B/L, staticRear=M*G*A/L;
+ const transfer=clamp(M*axs*H/L,-staticFront*.65,staticRear*.65);
+ const axleLoads=[staticFront-transfer,staticRear+transfer];
+ const frontLoad=Math.max(1200,axleLoads[0]/2),rearLoad=Math.max(1200,axleLoads[1]/2);
+ // En drift, l'adhérence arrière se recouvre quand le dérapage dépasse la cible : c'est ce qui
+ // arrête la toupie à grande vitesse tout en laissant le drift se déployer à fond.
+ const muFront=1.25,muRear=1.38;
+ let totalFx=0,totalFy=0,totalMz=0;
+ const inertiaWheel=1.15;
+ const driveTorque=acc?clamp(2600*(1-speed/85),0,2600):0; // couple moteur par roue arrière
+ // En drift (gaz + frein S), le freinage bascule sur l'essieu arrière : les roues avant
+ // gardent toute leur adhérence latérale pour le contre-braquage, sinon elles se bloquent,
+ // la direction ne produit plus aucun effort et la voiture part en toupie.
+ const serviceTorque=serviceBrake?1750:0;
+ const rearBrakeTorque=handbrake?5200:serviceTorque;
+ for(let i=0;i<4;i++){
+  const front=i<2, x=front?A:-B, y=(i%2===0?-TRK:TRK);
+  const delta=front?steering:0, load=front?frontLoad:rearLoad, mu=front?muFront:muRear;
+  const vLong=st.u-st.r*y, vLat=st.v+st.r*x;
+  // Vitesse longitudinale/laterale dans le repère de la roue braquée.
+  const c=Math.cos(delta),sn=Math.sin(delta);
+  const tireLong=vLong*c+vLat*sn;
+  const tireLat=-vLong*sn+vLat*c;
+  const slipSpeed=wheelOmega[i]*R-tireLong;
+  let fxWheel=clampF(slipSpeed*9500,mu,load);
+  const slipAngle=Math.atan2(tireLat,Math.max(Math.abs(tireLong),1.5));
+  let fyWheel=-mu*load*Math.tanh(CA*slipAngle/(mu*load));
+  // Cercle de friction : le freinage/traction réduit l'adhérence latérale disponible.
+  const cap=mu*load*.98;
+  // En drift, les roues arrière bloquées par le frein à main ne doivent pas perdre toute leur adhérence latérale,
+  // sinon la voiture part en toupie : on plafonne l'effort longitudinal pour garder du guidage latéral.
+  if(!front&&(handbrake||drift))fxWheel=clamp(fxWheel,-cap*.65,cap*.65);
+  const used=Math.hypot(fxWheel,fyWheel);
+  if(used>cap){const scale=cap/used;fxWheel*=scale;fyWheel*=scale;}
+  const fxBody=fxWheel*c-fyWheel*sn,fyBody=fxWheel*sn+fyWheel*c;
+  totalFx+=fxBody;totalFy+=fyBody;totalMz+=x*fyBody-y*fxBody;
+  const isDriven=i>=2;
+  let motor=isDriven?driveTorque:0;
+  let brakeTorque=front?serviceTorque:rearBrakeTorque;
+  // La pédale S freine les quatre roues; espace agit surtout comme frein à main arrière.
+  const omegaSign=Math.abs(wheelOmega[i])>.5?Math.sign(wheelOmega[i]):Math.sign(tireLong||motor);
+  const brake=Math.min(brakeTorque,Math.abs(wheelOmega[i])*inertiaWheel/Math.max(dt,.001));
+  const brakeMoment=brake*omegaSign;
+  wheelOmega[i]+=(motor-fxWheel*R-brakeMoment)/inertiaWheel*dt;
+  if(!acc&&brakeTorque&&Math.abs(wheelOmega[i])<.15)wheelOmega[i]=0;
+ }
+ // Résistances au roulement et à l'air, sans accélération artificielle du châssis.
+ totalFx-=.5*st.u*Math.abs(st.u)+180*Math.tanh(st.u*4);
+ totalFy-=.75*st.v*Math.abs(st.v);
+ const ax=totalFx/M,ay=totalFy/M;
+ // ---------- Drift arcade ----------
+ // Pendant la glisse, la dynamique est pilotée directement : la vitesse totale est conservée et
+ // orientée à l'angle de dérapage voulu (st.bd) par rapport au cap, tandis que le cap tourne avec la
+ // direction. On tient ainsi un drift à 80° que le modèle de pneus seul ne peut pas produire, sans
+ // toupie ni effondrement de la vitesse.
+ let yawAcc=(totalMz-(700+900*clamp((18-st.u)/10,0,1))*st.r)/IZ;
+ const oldU=st.u;
+ if((intent||Math.abs(st.bd)>.04)&&Math.hypot(st.u,st.v)>6){
+  const sp=Math.hypot(st.u,st.v);
+  // le cap tourne avec la direction ; il s'arrête dès qu'on relâche
+  const rT=clamp((intent?inpSteer:0)*DRIFT.yaw*clamp(sp/16,.35,1.3),-2.6,2.6);
+  st.r+=(rT-st.r)*Math.min(1,6*dt);st.th+=st.r*dt;
+  // vitesse : poussée moteur pendant la glisse, frein moteur à la sortie
+  const spd=clamp(sp+(intent?DRIFT.thrust*clamp(1-sp/DRIFT.top,0,1)*dt:-3*dt),0,52);
+  st.u=Math.cos(st.bd)*spd;st.v=Math.sin(st.bd)*spd;
+  st.x+=(st.u*Math.cos(st.th)-st.v*Math.sin(st.th))*dt;
+  st.z+=(-st.u*Math.sin(st.th)-st.v*Math.cos(st.th))*dt;
+  axs+=(0-axs)*Math.min(1,12*dt);ays+=(0-ays)*Math.min(1,12*dt);
+  locked=handbrake&&!acc;wsExtra=Math.abs(st.v);
+  return;
+ }
+ axs+=(ax-axs)*Math.min(1,12*dt);ays+=(ay-ays)*Math.min(1,12*dt);
+ st.u+=(ax+st.r*st.v)*dt;st.v+=(ay-st.r*st.u)*dt;st.r+=yawAcc*dt;
+ // Un frein ne doit pas transformer la voiture en marche arrière faute de rapport engagé.
+ if(!acc&&brk&&(oldU*st.u<0||Math.abs(st.u)<.45)){
+  st.u=0;
+  for(let i=0;i<4;i++)wheelOmega[i]=0;
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
  }
  st.slip+=(slipT-st.slip)*Math.min(1,(slipT>st.slip?DRIFT.slipIn:DRIFT.slipOut)*dt);
  const slip=st.slip;
@@ -847,8 +955,13 @@ function puff(x,z,y,vx,vz){const s=puffs[pi=(pi+1)%puffs.length];s.position.set(
 
 function effects(dt){
  const c=Math.cos(st.th),s=Math.sin(st.th);
+<<<<<<< HEAD
  const slipR=Math.abs(st.v);
  const skidding=(slipR>3.2||wsExtra>4||(locked&&Math.abs(st.u)>3))&&Math.abs(st.u)>1.5||(wsExtra>4);
+=======
+ const slipR=Math.abs(st.v-B*st.r);
+ const skidding=(slipR>2.5||wsExtra>4||(locked&&Math.abs(st.u)>3))&&Math.abs(st.u)>1.5||(wsExtra>4);
+>>>>>>> eb93d27c3c38bab1a0e72be5f273d1f3827d97b1
  // Hauteur de la piste sous l'essieu arrière : le relief suit elevAt, les effets de drift
  // doivent poser traces et fumée sur l'asphalte et non à une altitude fixe de y≈0.
  const rc=cs[route.idx],roadY=rc.y+rc.slope*clamp(route.s-rc.s-1.3,-STEP,STEP);
