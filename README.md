@@ -7,8 +7,8 @@ Atelier de conduite et de personnalisation 3D dans le navigateur, sans compilati
 Un circuit large façon « poly track » : ruban de 19 m, longues lignes droites, virages rapides et deux épingles assez larges pour dériver, vibreurs rouge/blanc, rebords, piliers et montagnes low-poly. Six checkpoints lumineux, portique de départ et ligne d'arrivée à damier. Le chrono démarre quand vous franchissez la ligne de départ ; sortir de la dalle ramène au dernier checkpoint.
 
 - **F** (appui simple) : retour au dernier checkpoint. **F deux fois rapidement** : retour avant la ligne de départ.
-- **Fantôme** : le meilleur temps est conservé dans le navigateur avec un enregistrement complet de la voiture (position, cap, braquage, roues, suspension, feux de frein). Il est rejoué à l'identique avec votre peinture et vos stickers, à 70 % d'opacité quand vous êtes près de lui (un peu plus marqué de loin ; constantes `GHOST_NEAR` / `GHOST_FAR`).
-- **Conduite** : modèle arcade façon Poly Track (fonction `step()`, réglages dans l'objet `DRIFT`). Adhérence forte et direction vive en virage normal ; la glisse s'engage avec le frein à main (`Espace`), gaz + frein (`S`), ou gaz + braquage franc à grande vitesse. En glisse, un contre-braquage assisté tient l'angle (≈ 30–40°) sans toupie, la vitesse est conservée, et la voiture se redresse dès qu'on relâche. Traces de pneus et fumée suivent le relief de la dalle.
+- **Fantôme** : le meilleur temps est conservé dans le navigateur avec un enregistrement complet de la voiture (position, cap, braquage, roues, suspension, feux de frein). Il est rejoué à l'identique avec votre peinture et vos stickers, quasi invisible quand vous le croisez, de plus en plus visible de loin (constantes `GHOST_NEAR` / `GHOST_FAR`).
+- **Conduite** : modèle arcade façon Poly Track (fonction `step()`, réglages dans l'objet `DRIFT`). Adhérence forte et direction vive en virage normal ; la glisse s'engage uniquement avec le frein à main (`Espace`), à vitesse soutenue. En glisse, un contre-braquage assisté tient l'angle (≈ 55–65°) sans toupie, la voiture conserve une partie de son élan et se redresse dès qu'on relâche. Traces de pneus et fumée suivent le relief de la dalle.
 - Vitesse de pointe ≈ 245 km/h.
 
 ## Circuit « Summer 1 » (import PolyTrack)
@@ -33,7 +33,7 @@ Il s'agit d'une **reconstitution du tracé**, pas d'un import pièce par pièce 
 | `Z` / `W` | Accélérer |
 | `S` | Freiner |
 | `Q` / `D` | Tourner à gauche / à droite |
-| `Espace` | Frein à main (avec les gaz : drift) |
+| `Espace` | Frein à main (engage la glisse) |
 | `F` | Dernier checkpoint (deux appuis rapides : avant la ligne de départ) |
 | Flèches / glisser souris | Orbiter autour de la voiture |
 
@@ -50,6 +50,13 @@ Pour les régénérer : `npm run textures`.
 
 L'interface de l'atelier a été redessinée (cuir sombre grainé, liseré cousu, cartons de motifs imprimés, curseurs laiton) et se replie avec `A` ou le chevron du panneau.
 
+## Déploiement sans 404
+
+GitHub Pages sert le site depuis `main`. Deux fichiers garantissent une console propre :
+
+- **`manifest.json`** — identité de l'application (nom, couleurs, icônes). Les icônes `assets/icon-192.png` et `assets/icon-512.png` sont générées de façon déterministe par `npm run icons` (volant laiton sur fond encre, comme la brique de l'atelier) et servent aussi de favicon.
+- **`sw.js`** — service worker de réparation à usage unique : il efface les anciens caches, se désinscrit lui-même et recharge la page une seule fois (marqueur `simdrive-heal-v1`, sans interception de requêtes). Il ne sert qu'à débloquer les navigateurs encore en cache sur l'ancienne version du site, celle qui chargeait `main.bundle.js`, `vehicle_models.js`, `static_adapter.js`, `error_screen.bundle.js`, `images/logo.svg` et `forced_square.woff2`, enregistrait un `sw.js` depuis supprimé et déclenchait des 404 en cascade. Les pages actuelles n'enregistrent aucun service worker : sans client à réparer, `sw.js` ne s'exécute jamais.
+
 ## Vérifications
 
-`npm ci && npm test` vérifie la parité des pages, la syntaxe JavaScript, la présence de l'atelier et de la baseplate sans route ni trafic, l'existence des textures générées et leur branchement dans les matériaux, ainsi que l'ouverture du menu et l'accroche des stickers aux panneaux.
+`npm ci && npm test` vérifie la parité des pages, la syntaxe JavaScript, la présence de l'atelier et de la baseplate sans route ni trafic, l'existence des textures générées et leur branchement dans les matériaux, l'ouverture du menu et l'accroche des stickers aux panneaux, ainsi que l'absence de toute référence à l'ancien bâtiment (avec le manifeste, les icônes et le service worker de réparation attendus à leur place).

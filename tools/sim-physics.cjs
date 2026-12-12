@@ -5,10 +5,22 @@ const path=require('node:path');
 
 const ROOT=path.resolve(__dirname,'..');
 
+// Cherche un marqueur (chaîne exacte ou expression régulière) à partir d'un
+// offset : les marqueurs passent ainsi au travers des réformations du fichier.
+function findIndex(haystack, pattern, from) {
+  if (pattern instanceof RegExp) {
+    const re = new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g');
+    re.lastIndex = from;
+    const m = re.exec(haystack);
+    return m ? m.index : -1;
+  }
+  return haystack.indexOf(pattern, from);
+}
+
 function sliceBetween(html,from,to){
-  const start=html.indexOf(from);
+  const start=findIndex(html,from,0);
   if(start<0)throw new Error('introuvable: '+from);
-  const end=to?html.indexOf(to,start):-1;
+  const end=to?findIndex(html,to,start):-1;
   return html.slice(start,end>start?end:undefined);
 }
 
@@ -17,12 +29,12 @@ function makeSim(html,src){
   html=html||fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
   src=src||html;
   const parts=[
-    sliceBetween(html,'const R=0.34,W=0.26,TRK=0.92;','const renderer='),
-    sliceBetween(src,'const M=1250,A=1.3,B=1.3','const st='),
-    sliceBetween(src,'const st=','// ---------- Circuit large'),
+    sliceBetween(html,/const R\s*=\s*0\.34,\s*W\s*=\s*0\.26,\s*TRK\s*=\s*0\.92;/,/const renderer\s*=/),
+    sliceBetween(src,/const M\s*=\s*1250,/,/const st\s*=/),
+    sliceBetween(src,/const st\s*=/,/\/\/ ---------- Circuit large/),
     'const wheelOmega=[0,0,0,0];let axs=0,ays=0,drift=false,wsExtra=0,locked=false,inp={acc:0,brk:0};const keys={};',
-    sliceBetween(src,'const clamp=(x,a,b)','function step(dt){'),
-    sliceBetween(src,'function step(dt){','// suspension :'),
+    sliceBetween(src,/const clamp\s*=\s*\(/,/function step\(dt\)\s*\{/),
+    sliceBetween(src,/function step\(dt\)\s*\{/,/\/\/ suspension :/),
     'function resetState(){for(const k of Object.keys(st))st[k]=0;axs=0;ays=0;drift=false;wsExtra=0;locked=false;for(let i=0;i<4;i++)wheelOmega[i]=0;}\nreturn {st,step,keys,DRIFT,resetState,get axs(){return axs;}};'
   ];
   return new Function(parts.join('\n'))();
