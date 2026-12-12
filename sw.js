@@ -25,7 +25,7 @@ self.addEventListener('install', () => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Marqueur lenu AVANT nettoyage : on ne recharge qu'une seule fois, pour
+    // Marqueur tenu AVANT nettoyage : on ne recharge qu'une seule fois, pour
     // éviter une boucle si le navigateur resert encore son propre cache HTTP.
     const firstHeal = !(await caches.has(HEAL_CACHE));
 
