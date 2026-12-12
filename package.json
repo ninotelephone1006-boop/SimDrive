@@ -1,13 +1,26 @@
 {
-  "name": "simdrive",
-  "version": "1.0.0",
-  "private": true,
+  "name": "polytrack-local",
+  "version": "0.6.2",
+  "description": "PolyTrack Web Game - Client and Portal source reorganization, reverse-engineered modules and local dev server",
+  "main": "server.js",
   "scripts": {
-    "test": "node --test tests/*.test.cjs",
-    "start": "python3 -m http.server 8000 --bind 0.0.0.0",
-    "textures": "node tools/generate-car-textures.cjs"
+    "start": "node server.js",
+    "serve": "node server.js",
+    "serve:py": "python serve.py",
+    "unpack:main": "npx webcrack app/main.bundle.js -o src/main",
+    "unpack:worker": "npx webcrack app/simulation_worker.bundle.js -o src/simulation_worker"
   },
+  "keywords": [
+    "polytrack",
+    "webgl",
+    "threejs",
+    "physics",
+    "racing-game",
+    "webassembly"
+  ],
+  "author": "Kodub (Original Game)",
+  "license": "Proprietary",
   "dependencies": {
-    "three": "0.128.0"
+    "ws": "^8.21.3"
   }
 }

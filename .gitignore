@@ -1,4 +1,12 @@
+# Dependencies
 node_modules/
-test-results/
-playwright-report/
-*.html
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Logs & temp
+*.log
+.DS_Store
+Thumbs.db
+scratch/
