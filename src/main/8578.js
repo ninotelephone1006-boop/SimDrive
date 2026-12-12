@@ -1,1 +1,0 @@
-module.exports = require.p + "images/pattern_circles.svg";

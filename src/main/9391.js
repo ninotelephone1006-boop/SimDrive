@@ -1,1 +1,0 @@
-module.exports = require.p + "images/official_tracks.jpg";

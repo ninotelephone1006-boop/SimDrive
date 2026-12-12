@@ -1,1 +1,0 @@
-module.exports = require.p + "images/export.svg";

@@ -1,1 +1,0 @@
-module.exports = require.p + "images/pattern_gradient.svg";

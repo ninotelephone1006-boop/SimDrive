@@ -1,1 +1,0 @@
-module.exports = require.p + "images/search.svg";
